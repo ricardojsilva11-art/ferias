@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1240e0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Férias">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231240e0'/%3E%3Crect x='14' y='18' width='36' height='32' rx='4' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 28h36M24 12v10M40 12v10' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+<title>Férias e trocas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e9ecf5);--mut:light-dark(#5b6275,#98a0b5);
+--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9def0,#232b45);--co:#1240e0;
+--pos:light-dark(#157347,#4cc38a);--neg:light-dark(#b3261e,#ff7b72);--warn:light-dark(#fff8e1,#2b2410);--warnl:light-dark(#f1d98a,#6b5a1e);
+--sM:light-dark(#fff0c7,#3a2f0f);--sT:light-dark(#dff3e4,#123323);--sN:light-dark(#dfe6ff,#1b2550);--sF:#1240e0;--sTR:light-dark(#f1e3ff,#2e1a47);--hol:light-dark(#c8102e,#ff6b7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}
+.strip{background:var(--co);color:#fff;padding-top:max(env(safe-area-inset-top),20px)}
+.strip .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700}
+.sub{margin:0;opacity:.88;font-size:15px}
+.kpis{display:flex;gap:26px;flex-wrap:wrap;justify-content:flex-end}
+.kpi .num{font-size:clamp(40px,6vw,64px);line-height:1;font-weight:700;display:block}
+.kpi.s .num{font-size:clamp(26px,3.6vw,38px)}
+.kpi small{font-size:13px;opacity:.85}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(5vw,16px);background:var(--zone);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
+.st{font-size:13px;color:var(--mut);margin-left:auto}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button.pri{background:var(--co);border-color:var(--co);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid #6b8bff;outline-offset:2px}
+h2{font-size:22px;margin:0 0 4px}
+.lead{color:var(--mut);margin:0 0 16px;font-size:15px;max-width:70ch}
+.card{background:var(--zone);border-radius:12px;padding:18px}
+.connect{max-width:640px}
+.connect form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.connect input{flex:1 1 260px;font-family:ui-monospace,Menlo,monospace;letter-spacing:.04em;text-transform:uppercase}
+.cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px 24px}
+.mo h3{font:600 17px "Space Grotesk";margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+.mo h3 span{font:500 13px Inter;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.wd{font-size:12px;color:var(--mut);text-align:center}
+.d{aspect-ratio:1/1;min-height:38px;padding:2px 0 0;border:0;border-radius:6px;font-size:12px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:transparent}
+.d b{font-size:13px;font-weight:600}
+.d small{font-size:10px;color:var(--mut)}
+.d.M{background:var(--sM)}.d.T{background:var(--sT)}.d.N{background:var(--sN)}.d.TR,.d.FF{background:var(--sTR)}
+.d.F,.d.P{background:var(--sF);color:#fff}.d.P{outline:2px dashed #fff;outline-offset:-5px}.d.P small{color:#dfe6ff}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.addf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;margin-top:14px}
+.addf label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.chk{display:flex!important;gap:8px;align-items:center;font-size:15px!important;color:var(--ink)!important}
+.chk input{min-height:auto;width:20px;height:20px}
+.resumo{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:baseline}
+.resumo .num{font-size:28px;font-weight:700;display:block;line-height:1.1}
+.resumo small{font-size:13px;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.acts button,.chipd button{min-height:34px;padding:0 10px;font-size:13px}
+.chipd{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px}
+.chipd span{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:2px 2px 2px 10px;font-size:13px;background:var(--bg)}
+.chipd span.fixo{padding-right:10px;color:var(--mut)}
+.chipd span button{min-height:30px;width:30px;padding:0;border:0;background:transparent;font-size:16px}
+#perCusto h3,.tabx h3{font:600 17px "Space Grotesk";margin:0 0 6px}
+#perCusto td small,.tabx td small{display:block;color:var(--mut);font-size:12px}
+@media(max-width:600px){#perCusto td,#perCusto th,.tabx td,.tabx th{padding:7px 3px;font-size:13px}}.d.F small{color:#dfe6ff}
+.d.ho b{color:var(--hol)}.d.F.ho b{color:#ffd2d9}
+.d.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+.d.today::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--hol)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin:0 0 16px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tr-row{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) minmax(0,160px) 44px;gap:8px;align-items:center;margin-bottom:8px}
+.tr-row .agora{color:var(--mut);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.verd{border-radius:12px;padding:16px 18px;margin-top:16px;background:var(--bg);border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.verd .v{font:700 clamp(32px,5vw,44px)/1 "Space Grotesk";font-variant-numeric:tabular-nums}
+.verd.pos .v{color:var(--pos)}.verd.neg .v{color:var(--neg)}
+.verd .lab{font-size:13px;color:var(--mut)}
+.verd .w{flex-basis:100%;font-weight:600}
+.aviso{background:var(--warn);border:1px solid var(--warnl);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
+.meses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.mes h3{font:600 15px Inter;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700}
+.up{color:var(--pos)}.dn{color:var(--neg)}
+.notas{margin:16px 0 0;padding-left:20px;font-size:14px}
+.notas li{margin-bottom:6px}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px}
+.mbar{height:8px;border-radius:4px;background:var(--co)}
+.empty{color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}
+.toast.show{opacity:1}
+[hidden]{display:none!important}
+@media(max-width:600px){.strip .wrap{grid-template-columns:1fr}.kpis{justify-content:flex-start}.st{margin-left:0;width:100%}
+ .tr-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.tr-row .agora{grid-column:1/-1;order:4;margin-top:-4px}table{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band strip"><div class="wrap">
+  <div>
+    <h1>Férias e trocas</h1>
+    <p class="sub">Lê a escala e os valores da app Vencimento, só para consulta. Lá nada é alterado.</p>
+  </div>
+</div>
+</div></header>
+
+<div class="bar" id="bar" hidden><div class="wrap">
+  <button id="prevY" aria-label="Ano anterior">‹</button>
+  <b id="yLab" class="num" style="font-size:20px;min-width:56px;text-align:center"></b>
+  <button id="nextY" aria-label="Ano seguinte">›</button>
+  <button id="reload">Atualizar</button>
+  <button id="logout">Desligar</button>
+  <span class="st" id="st"></span>
+</div></div>
+
+<main>
+<section class="band" id="secConnect" hidden><div class="wrap">
+  <div class="card connect">
+    <h2>Ligar à app Vencimento</h2>
+    <p class="lead" style="margin:0">Escreva o código de sincronização da app Vencimento (em Definições, Sincronizar dispositivos). Fica guardado só neste aparelho; a app usa-o apenas para ler a sua escala e os valores do recibo.</p>
+    <form id="fCode"><input id="code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Código de sincronização"><button class="pri" type="submit">Ligar</button></form>
+    <p class="note" id="codeMsg"></p>
+  </div>
+</div></section>
+
+<div id="main" hidden>
+
+
+<section class="band"><div class="wrap">
+  <h2>Calendário</h2>
+  <div class="seg" id="modo" role="group" aria-label="Ao tocar num dia"><button type="button" data-m="ferias" aria-pressed="true">Marcar férias</button><button type="button" data-m="troca" aria-pressed="false">Simular troca</button></div>
+  <p class="lead" id="modoHint" style="margin-bottom:12px"></p>
+  <div class="legend"><span><i style="background:var(--sM)"></i>Manhã</span><span><i style="background:var(--sT)"></i>Tarde</span><span><i style="background:var(--sN)"></i>Noite</span><span><i style="background:var(--sTR)"></i>Treino / F.F.</span><span><i style="background:var(--sF)"></i>Férias na app Vencimento</span><span><i style="background:var(--sF);outline:2px dashed #fff;outline-offset:-4px"></i>Férias marcadas aqui</span><span style="color:var(--hol)">Número a vermelho: feriado</span></div>
+  <div class="cal" id="cal"></div>
+</div></section>
+
+
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Simular troca de turnos</h2>
+  <p class="lead">Com o calendário em modo «Simular troca», toque nos dias, ou escolha a data, e diga o turno novo de cada dia (o que dá e o que recebe). O resultado mostra o líquido de cada recibo afetado e os pontos de férias, calculados com o mesmo motor da app Vencimento.</p>
+  <div class="card">
+    <div id="rows"></div>
+    <div class="tools"><button id="add">+ Acrescentar dia</button><button id="clear">Limpar</button></div>
+    <div id="res"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="card">
+    <h2>Pontos de férias</h2>
+    <p class="lead" style="margin-bottom:10px">Acordo de Empresa SITAVA/TAP, cláusula 52.ª: menos pontos dá mais prioridade na escolha do ano seguinte.</p>
+    <div id="per"></div>
+  </div>
+  <div class="card">
+    <h2>Tabela de pontos</h2>
+    <table><thead><tr><th>Mês</th><th class="r">Dias 1–15</th><th class="r">Dias 16–fim</th></tr></thead><tbody id="tab"></tbody></table>
+    <p class="note">Pontos por dia de férias. Dias alterados a pedido do trabalhador, ou transitados para o ano seguinte, contam o valor máximo (12).</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>As minhas férias</h2>
+  <p class="lead">Toque nos dias do calendário (modo «Marcar férias») ou marque um período de uma vez. As férias marcadas aqui ficam guardadas nesta app, iguais em todos os aparelhos, e não mudam a app Vencimento.</p>
+  <div class="card">
+    <div class="resumo" id="resumoF"></div>
+    <form class="addf" id="fPer">
+      <label>De<input type="date" id="pDe" required></label>
+      <label>Até<input type="date" id="pAte" required></label>
+      <label class="chk"><input type="checkbox" id="pServ" checked>Só dias de serviço</label>
+      <button class="pri" type="submit">Marcar férias</button>
+    </form>
+    <div class="tools" style="margin-top:10px"><button id="pApaga" type="button">Desmarcar um período</button><button id="pLimpa" type="button">Apagar as férias marcadas aqui neste ano</button></div>
+    <div id="perCusto" style="margin-top:20px"></div>
+    <p class="note">«Só dias de serviço» marca apenas os dias em que, pela escala, estaria a trabalhar: são esses que contam como dias úteis de férias (cláusula 52.ª, n.º 7). <span id="estadoF"></span></p>
+  </div>
+</div></section>
+</div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* Motor de cálculo copiado da app Vencimento (só leitura): tabelas de IRS, feriados, escala e recibo. */
+/* ===================== Tabelas de retenção na fonte (Continente) =====================
+   Despacho n.º 233-A/2026. Para um ano novo, acrescente aqui as tabelas desse ano
+   com a mesma estrutura. Cada linha: [limite, taxa, parcela a abater].
+   Uma parcela pode ser uma função da remuneração R. */
+const IRS_TABELAS = {
+  2026: {
+    I: { dep: 21.43, rows: [
+      [920, 0, 0],
+      [1042, .125, R => .125 * 2.6 * (1273.85 - R)],
+      [1108, .157, R => .157 * 1.35 * (1554.83 - R)],
+      [1154, .157, 94.71], [1212, .212, 158.18], [1819, .241, 193.33],
+      [2119, .311, 320.66], [2499, .349, 401.19], [3305, .3836, 487.66],
+      [5547, .3969, 531.62], [20221, .4495, 823.40], [Infinity, .4717, 1272.31] ] },
+    II: { dep: 34.29, rows: null }, // mesmas linhas da tabela I
+    III: { dep: 42.86, rows: [
+      [991, 0, 0],
+      [1042, .125, R => .125 * 2.6 * (1372.15 - R)],
+      [1108, .125, R => .125 * 1.35 * (1677.85 - R)],
+      [1119, .125, 96.17], [1432, .1272, 98.64], [1962, .157, 141.32],
+      [2240, .1938, 213.53], [2773, .2277, 289.47], [3389, .257, 370.72],
+      [5965, .2881, 476.12], [20265, .3843, 1049.96], [Infinity, .4717, 2821.13] ] }
+  }
+};
+IRS_TABELAS[2026].II.rows = IRS_TABELAS[2026].I.rows;
+Object.assign(IRS_TABELAS[2026], {
+  IV: { dep: 0, rows: [
+    [1694, 0, 0], [2063, .212, 359.13], [2492, .311, 563.37], [4487, .349, 658.07],
+    [4753, .3836, 813.33], [6687, .3969, 876.55], [20468, .4495, 1228.29], [Infinity, .4717, 1682.68] ] },
+  V: { dep: 42.86, rows: [
+    [1938, 0, 0], [2063, .2132, 413.19], [2854, .311, 614.96], [4504, .349, 723.42],
+    [6826, .3836, 879.26], [7048, .3969, 970.05], [20468, .4495, 1340.78], [Infinity, .4717, 1795.17] ] },
+  VI: { dep: 21.43, rows: [
+    [1668, 0, 0], [2068, .2049, 341.78], [2497, .241, 416.44], [3107, .311, 591.23], [4504, .349, 709.30],
+    [6826, .3836, 865.14], [7048, .3969, 955.93], [20468, .4495, 1326.66], [Infinity, .4717, 1781.05] ] },
+  VII: { dep: 42.86, rows: [
+    [2325, 0, 0], [3494, .2277, 529.41], [3761, .257, 631.79], [6687, .2881, 748.76],
+    [20468, .4244, 1660.20], [Infinity, .4717, 2628.34] ] }
+});
+/* Reduções extraordinárias da retenção num mês concreto ("AAAA-MM").
+   Não se aplicam a remunerações acima do limite superior do penúltimo escalão da tabela. */
+const IRS_REDUCOES = {
+  "2026-11": { fator: 0.5, nome: "Despacho n.º 12523-A/2026" }
+};
+/* Valores adicionais (n.º 5 do despacho) */
+const IRS_EXTRA = { depDef: {nao_casado:84.82, casado1:84.82, casado2:42.41}, depDefMax: {nao_casado:3, casado1:3, casado2:6}, conjugeDef: 135.71 };
+const TABELA_NOMES = {
+  I:"Tabela I: não casado sem dependentes ou casado dois titulares", II:"Tabela II: não casado com dependentes",
+  III:"Tabela III: casado, único titular", IV:"Tabela IV: não casado ou casado dois titulares, sem dependentes, pessoa com deficiência",
+  V:"Tabela V: não casado com dependentes, pessoa com deficiência", VI:"Tabela VI: casado dois titulares com dependentes, pessoa com deficiência",
+  VII:"Tabela VII: casado único titular, pessoa com deficiência" };
+
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const DOW = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const DOW_ORDER = [1,2,3,4,5,6,0];
+const SHIFTS = ["M","T","N"];
+const SHIFT_NAMES = {M:"Manhã",T:"Tarde",N:"Noite",F:"Férias",FF:"F.F. – Familiarisation flight",TR:"Treino"};
+const HOR_EXTRA = {TR:"08:00–16:30"};   // treino: dia de trabalho com alimentação, sem transporte nem horas noturnas
+const STORE_KEY = "vencimento-app-v1";
+
+function defaultState(){
+  const all = (h,t) => Array.from({length:7}, () => ({h,t}));
+  const M = all(0.5,true);
+  return {
+    v:6,
+    cfg:{
+      fixos:[{nome:"Vencimento base", valor:0}, {nome:"Adicional de função", valor:0}, {nome:"Anuidades", valor:0},
+             {nome:"Subsídio de turno", valor:0, hn:false}, {nome:"Remuneração adicional LH", valor:0}],
+      horaNoturna:0, horasIsentas:30, valorFeriado:0,
+      auto:{horaNoturna:true, feriado:true},
+      formulas:{horasSemana:37.5, diasSemana:5, pctNoturno:100, multFeriado:2},
+      transporte:20.8, alimentacao:10.46, tarifaOF:0.385, diaCorte:21, diaCorteNovo:25, diaCorteDesde:"2026-10", diaCorte3:21, diaCorte3Desde:"2026-12", diaCorteFeriados:20, ss:11,
+      descontos:[{nome:"Seguro de saúde", valor:0}, {nome:"Sindicato", valor:0}, {nome:"Clube TAP", valor:0}],
+      irsMetodo:{truncar:true, feriadoHE:true, recalcular:true},
+      irs:{estado:"nao_casado", dependentes:0, deficiente:false, depDeficientes:0, fatorDepDef:1, conjugeDef:false, taxaOpcional:null, jovem:false, jovemAno:1},
+      turnos:{M, T:all(3.25,false), N:all(7.5,true)},
+      rotacao:{padrao:"", inicio:""},
+      feriados:{municipal:"13/06", carnaval:false},
+      subsidios:{modo:"inteiro", ferias:{valor:null, mes:6}, natal:{valor:null, mes:11}}
+    },
+    dias:{}, meses:{}
+  };
+}
+
+function normalize(s){
+  try{
+    if(!s || typeof s !== "object" || !s.cfg) return defaultState();
+    const d = defaultState();
+    s.dias = s.dias || {}; s.meses = s.meses || {};
+    s.cfg = Object.assign(d.cfg, s.cfg || {});
+    const d0 = defaultState().cfg;
+    s.cfg.subsidios = Object.assign(d0.subsidios, s.cfg.subsidios || {});
+    s.cfg.formulas = Object.assign(d0.formulas, s.cfg.formulas || {});
+    s.cfg.irsMetodo = Object.assign(d0.irsMetodo, s.cfg.irsMetodo || {});
+    if((s.v||1) < 2){ if(+s.cfg.formulas.horasSemana === 40) s.cfg.formulas.horasSemana = 37.5; s.v = 2; }
+    if(s.v < 3){
+      // a manhã de sábado deixou de ter exceção (3,25 h e sem transporte): passa a ser igual às outras manhãs
+      const sab = s.cfg.turnos && s.cfg.turnos.M && s.cfg.turnos.M[6];
+      if(sab && +sab.h === 3.25 && sab.t === false) s.cfg.turnos.M[6] = {h:0.5, t:true};
+      s.v = 3;
+    }
+    if(s.v < 4){
+      // a taxa de IRS deixou de poder ser escrita à mão: apagam-se as taxas manuais guardadas
+      Object.values(s.meses).forEach(mm => { delete mm.irsPct; });
+      s.v = 4;
+    }
+    if(s.v < 5){
+      // recibos de maio a setembro de 2026: o transporte do dia 21 é pago no próprio mês
+      if(+s.cfg.diaCorte === 20) s.cfg.diaCorte = 21;
+      s.v = 5;
+    }
+    if(s.v < 6){
+      // a observação de voo passou a ser o turno FF (familiarisation flight)
+      Object.values(s.dias).forEach(d => { if(d && +d.of > 0) d.s = "FF"; });
+      s.v = 6;
+    }
+    if(!s.cfg.auto) s.cfg.auto = {horaNoturna: !s.cfg.horaNoturna, feriado: !s.cfg.valorFeriado};
+    const oi = s.cfg.irs || {};
+    if(oi.tabela && !oi.estado) oi.estado = oi.tabela === "III" ? "casado1" : "nao_casado";
+    delete oi.tabela;
+    s.cfg.irs = Object.assign(d0.irs, oi);
+    return s;
+  }catch(e){ return defaultState(); }
+}
+
+/* ---------- gravação e sincronização por código ----------
+   Os dados ficam sempre neste navegador. Com a sincronização ligada, ficam também no
+   servidor, guardados sob o código secreto desta pessoa; qualquer dispositivo com o
+   mesmo código lê e grava os mesmos dados. O servidor só guarda um resumo (hash) do código. */
+const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const eur = x => r2(x).toLocaleString("pt-PT",{minimumFractionDigits:2,maximumFractionDigits:2}) + " €";
+const num = x => r2(x).toLocaleString("pt-PT",{maximumFractionDigits:2});
+const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g,"").replace(",", ".")); return isFinite(v) ? v : 0; };
+const pad = n => String(n).padStart(2,"0");
+const keyOf = (y,m,d) => `${y}-${pad(m+1)}-${pad(d)}`;
+const monthKey = (y,m) => `${y}-${pad(m+1)}`;
+const daysIn = (y,m) => new Date(Date.UTC(y,m+1,0)).getUTCDate();
+const dowOf = (y,m,d) => new Date(Date.UTC(y,m,d)).getUTCDay();
+const prevMonth = (y,m) => m === 0 ? {y:y-1,m:11} : {y, m:m-1};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- feriados ---------- */
+function easter(y){
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+        h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+        month=Math.floor((h+l-7*m+114)/31),day=((h+l-7*m+114)%31)+1;
+  return Date.UTC(y,month-1,day);
+}
+const holidayCache = {};
+function holidays(y){
+  if(holidayCache[y]) return holidayCache[y];
+  const set = new Set(["01-01","04-25","05-01","06-10","08-15","10-05","11-01","12-01","12-08","12-25"]);
+  const add = ms => { const d = new Date(ms); set.add(`${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`); };
+  const e = easter(y), day = 86400000;
+  add(e - 2*day); add(e); add(e + 60*day);
+  if(state.cfg.feriados.carnaval) add(e - 47*day);
+  const mun = String(state.cfg.feriados.municipal||"").match(/^(\d{1,2})\/(\d{1,2})$/);
+  if(mun) set.add(`${pad(+mun[2])}-${pad(+mun[1])}`);
+  return holidayCache[y] = set;
+}
+
+/* ---------- rotação e dias ---------- */
+function rotPattern(){ return String(state.cfg.rotacao.padrao||"").toUpperCase().replace(/\s/g,"").split("").map(c => SHIFTS.includes(c) ? c : "-"); }
+function rotationShift(y,m,d){
+  const p = rotPattern(), ini = state.cfg.rotacao.inicio;
+  if(!p.length || !/^\d{4}-\d{2}-\d{2}$/.test(ini)) return "-";
+  const [iy,im,id] = ini.split("-").map(Number);
+  const diff = Math.round((Date.UTC(y,m,d) - Date.UTC(iy,im-1,id)) / 86400000);
+  return p[((diff % p.length) + p.length) % p.length];
+}
+function dayInfo(y,m,d){
+  const k = keyOf(y,m,d), st = state.dias[k] || {}, dow = dowOf(y,m,d);
+  const s = st.s !== undefined ? st.s : rotationShift(y,m,d);
+  const ff = s === "FF";   // familiarisation flight: dia de trabalho com alimentação, sem transporte nem horas noturnas, pago ao minuto
+  const work = SHIFTS.includes(s) || ff || s === "TR";
+  const base = (ff || s === "TR") ? {h:0,t:false} : work ? state.cfg.turnos[s][dow] : {h:0,t:false};
+  const isHol = holidays(y).has(k.slice(5));
+  const fer = st.f !== undefined ? st.f : isHol;
+  return {
+    k, d, dow, s, work, ferias: s === "F",
+    // num feriado trabalhado as horas noturnas não contam (o feriado já é pago a dobrar)
+    h: work ? (st.h !== undefined ? st.h : (fer ? 0 : base.h)) : 0, hOv: work && st.h !== undefined,
+    t: work ? (st.t !== undefined ? st.t : base.t) : false, tOv: work && st.t !== undefined,
+    f: fer,
+    he: st.he ? +st.he.h || 0 : 0, heTipo: st.he ? (st.he.tipo || "util") : null,
+    of: ff ? (+st.of || 0) : 0
+  };
+}
+/* Horários por área: horas noturnas (20h–07h) de cada turno. A noite de 8 h conta 7,5 h, como nos recibos. */
+const HORARIOS_AREA = [
+  {id:"oc", curto:"Operational Control", M:0.5, T:3.25, N:7.5, hor:{M:"06:30–15:00", T:"14:45–23:15", N:"23:00–07:00"}},
+  {id:"a2", curto:"CRC", M:1, T:2.5, N:7.5, hor:{M:"06:00–14:30", T:"14:00–22:30", N:"22:15–06:15"}}
+];
+HORARIOS_AREA.forEach(a => { a.nome = `${a.curto}: manhã ${a.hor.M}, tarde ${a.hor.T}, noite ${a.hor.N}`; });
+function areaAtual(){ return HORARIOS_AREA.find(a => a.id === (state.cfg.area || "oc")) || null; }
+/* Escolher a área: copia as horas noturnas e o transporte de cada turno para todos os dias da semana */
+function aplicarArea(id){
+  const a = HORARIOS_AREA.find(x => x.id === id); if(!a) return;
+  state.cfg.area = id;
+  for(const s of SHIFTS) state.cfg.turnos[s] = Array.from({length:7}, () => ({h: a[s], t: s !== "T"}));
+}
+/* Horas extra (trabalho suplementar), Acordo de Empresa, cláusula 68.ª:
+   - dia de trabalho: 1.ª hora +50 % (×1,5), 2.ª hora e seguintes +75 % (×1,75);
+   - dia de descanso semanal, descanso complementar ou feriado: +100 % (×2);
+   - em prolongamento de um dia de descanso ou feriado: +100 % (×2).
+   Valor hora = retribuição mensal × 12 ÷ (52 × 37,5 h). */
+const HE_TIPOS = [
+  {value:"util", label:"Dia de trabalho (1.ª hora +50 %, seguintes +75 %)"},
+  {value:"descanso", label:"Folga, descanso ou feriado (+100 %)"},
+  {value:"prolong", label:"Prolongamento de folga ou feriado (+100 %)"}
+];
+function heTipoAuto(i){ return (!i.work || i.f) ? "descanso" : "util"; }
+function heValor(h, tipo, vh){
+  if(!h) return 0;
+  if(tipo === "util") return vh * (Math.min(h, 1) * 1.5 + Math.max(0, h - 1) * 1.75);
+  return vh * h * 2;
+}
+/* Dia de corte do transporte: até ao mês anterior a "diaCorteDesde" usa-se diaCorte (20);
+   desde esse mês, diaCorteNovo (recibo de outubro de 2026: dias até 24 pagos no próprio mês). */
+function corteTransporte(y, m){
+  const c = state.cfg, desde = String(c.diaCorteDesde || ""), desde3 = String(c.diaCorte3Desde || "");
+  // 2.ª mudança: desde dezembro de 2026 o transporte é pago no próprio mês até ao dia 21
+  if(c.diaCorte3 && /^\d{4}-\d{2}$/.test(desde3) && monthKey(y,m) >= desde3) return c.diaCorte3;
+  if(c.diaCorteNovo && /^\d{4}-\d{2}$/.test(desde) && monthKey(y,m) >= desde) return c.diaCorteNovo;
+  return c.diaCorte;
+}
+function feriasAno(y){
+  let n = 0;
+  for(let m=0; m<12; m++) for(let d=1, t=daysIn(y,m); d<=t; d++) if(dayInfo(y,m,d).ferias) n++;
+  return n;
+}
+function monthData(y,m){
+  const n = daysIn(y,m), corte = corteTransporte(y,m), corteF = state.cfg.diaCorteFeriados ?? corte, days = [];
+  const o = {days, horas:0, trab:0, trA:0, trB:0, ferA:0, ferB:0, ferias:0, last:n, heA:0, heB:0, heHA:0, heHB:0, ofMin:0, ofVal:0};
+  const vh = valorHora(fixoTotal());
+  for(let d=1; d<=n; d++){
+    const i = dayInfo(y,m,d); days.push(i);
+    if(i.ferias) o.ferias++;
+    if(i.of) o.ofMin += i.of;   // observação de voo (O.F.): paga no mês seguinte, ao minuto
+    if(i.he){
+      const v = heValor(i.he, i.heTipo, vh);
+      if(d <= corteF){ o.heA += v; o.heHA += i.he; } else { o.heB += v; o.heHB += i.he; }
+    }
+    if(!i.work) continue;
+    o.trab++; o.horas += i.h;
+    if(i.t) d <= corte ? o.trA++ : o.trB++;
+    if(i.f) d <= corteF ? o.ferA++ : o.ferB++;
+  }
+  o.horas = r2(o.horas); o.heA = r2(o.heA); o.heB = r2(o.heB);
+  o.ofVal = r2(o.ofMin * (+state.cfg.tarifaOF || 0));
+  return o;
+}
+
+/* ---------- IRS ---------- */
+function irsTables(y){
+  const years = Object.keys(IRS_TABELAS).map(Number).sort((a,b)=>a-b);
+  let use = years[0]; for(const yy of years) if(yy <= y) use = yy;
+  if(y > years[years.length-1]) use = years[years.length-1];
+  return {year:use, t:IRS_TABELAS[use]};
+}
+function irsTabela(irs){
+  const deps = Math.max(0, Math.floor(irs.dependentes||0));
+  if(irs.deficiente){
+    if(irs.estado === "casado1") return "VII";
+    if(irs.estado === "casado2") return deps ? "VI" : "IV";
+    return deps ? "V" : "IV";
+  }
+  if(irs.estado === "casado1") return "III";
+  if(irs.estado === "nao_casado" && deps) return "II";
+  return "I";
+}
+function irsRetention(R, y){
+  const {year, t} = irsTables(y), irs = state.cfg.irs, nome = irsTabela(irs);
+  const tab = t[nome], deps = Math.max(0, Math.floor(irs.dependentes||0));
+  const row = tab.rows.find(r => R <= r[0]);
+  let taxa = row[1];
+  if(deps >= 3 && taxa > 0) taxa -= .01;                       // n.º 5 h)
+  if(irs.taxaOpcional && irs.taxaOpcional/100 > taxa) taxa = irs.taxaOpcional/100; // n.º 5 e)
+  let parcela = typeof row[2] === "function" ? row[2](R) : row[2];
+  const nDef = Math.min(deps, Math.max(0, Math.floor(irs.depDeficientes||0)));
+  const fator = Math.min(IRS_EXTRA.depDefMax[irs.estado]||3, Math.max(1, Math.floor(irs.fatorDepDef||1)));
+  parcela += nDef * (IRS_EXTRA.depDef[irs.estado]||84.82) * fator;     // n.º 5 a) e n.º 6
+  if(irs.estado === "casado1" && irs.conjugeDef) parcela += IRS_EXTRA.conjugeDef; // n.º 5 b)
+  const val = taxa === 0 ? 0 : Math.max(0, R*taxa - parcela - tab.dep*deps);
+  return {val:r2(val), year, tabela:nome, limite: tab.rows[tab.rows.length-2][0]};
+}
+function reducaoDoMes(y, m){ return IRS_REDUCOES[monthKey(y,m)] || null; }
+function fatorReducao(y, m, R, limite){ const r = reducaoDoMes(y,m); return r && R <= limite ? r.fator : 1; }
+
+/* ---------- valores calculados a partir do fixo ---------- */
+function fixoTotal(list){ return r2((list || state.cfg.fixos).reduce((a,b)=>a+(+b.valor||0),0)); }
+function fixoNoturno(list){ return r2((list || state.cfg.fixos).reduce((a,b)=>a+(b.hn === false ? 0 : (+b.valor||0)),0)); }
+function valorDia(fixo, f){ f = f || state.cfg.formulas; return f.diasSemana ? fixo*12/(52*f.diasSemana) : 0; }
+function valorHora(fixo, f){ f = f || state.cfg.formulas; return f.horasSemana ? fixo*12/(52*f.horasSemana) : 0; }
+function autoHoraNoturna(fixo, f){ f = f || state.cfg.formulas; return valorHora(fixo, f) * (f.pctNoturno||0) / 100; }
+function autoFeriado(fixo, f){ f = f || state.cfg.formulas; return r2(r2(valorDia(fixo, f)) * (f.multFeriado||0)); }
+function effHoraNoturna(){ return state.cfg.auto.horaNoturna ? autoHoraNoturna(fixoNoturno()) : state.cfg.horaNoturna; }
+function effFeriado(fixo){ return state.cfg.auto.feriado ? autoFeriado(fixo) : state.cfg.valorFeriado; }
+
+/* ---------- subsídios de férias e de Natal ----------
+   Retenção autónoma (art. 99.º-C do CIRS): o IRS do subsídio calcula-se pela tabela
+   sobre o valor do subsídio, sem o somar ao vencimento do mês. Em duodécimos,
+   retém-se em cada mês 1/12 do imposto calculado sobre o subsídio inteiro. */
+function subsidioValor(sub, fixo){ return (sub.valor === null || sub.valor === undefined || sub.valor === "") ? fixo : +sub.valor; }
+function subsidiosDoMes(y, m, fixo){
+  const S = state.cfg.subsidios, out = [];
+  [["ferias","Subsídio de férias"],["natal","Subsídio de Natal"]].forEach(([k,nome]) => {
+    const total = r2(subsidioValor(S[k], fixo));
+    if(!total) return;
+    const ret = irsRetention(total, y);
+    const kJ = total ? (total - jovemIsento(total, y)) / total : 1;
+    ret.val = ret.val * kJ;
+    const irsTotal = irsRound(ret.val);
+    if(S.modo === "duodecimos"){
+      out.push({nome:nome+" (duodécimo)", valor:r2(total/12), irs:irsRound(irsTotal/12), pct: irsTotal/total*100});
+    } else if(+S[k].mes === m+1){
+      const f = fatorReducao(y, m, total, ret.limite);
+      const irs = f === 1 ? irsTotal : irsRound(ret.val * f);
+      out.push({nome, valor:total, irs, pct: irs/total*100, reduzido: f !== 1});
+    }
+  });
+  return out;
+}
+
+/* ---------- pagamento ---------- */
+function irsRound(v){ return state.cfg.irsMetodo.truncar ? Math.floor(v + 1e-9) : r2(v); }
+/* IRS de um mês: remuneração normal pela tabela + feriados/horas extra a 50 % da taxa efetiva (n.º 5 f) */
+/* ---------- IRS Jovem (art. 12.º-B e 99.º-F, n.º 4, do CIRS) ----------
+   A taxa da tabela é a da remuneração TOTAL (incluindo a parte isenta), mas só se aplica à
+   parte não isenta. Isenção: 100 % no 1.º ano, 75 % do 2.º ao 4.º, 50 % do 5.º ao 7.º,
+   25 % do 8.º ao 10.º, com o limite anual de 55 × IAS; na retenção, a isenção de cada
+   pagamento não passa de 55 × IAS ÷ 14. */
+const IAS = {2025: 522.50, 2026: 537.13};
+function iasDoAno(y){ const ys = Object.keys(IAS).map(Number).sort((a,b)=>a-b); let v = IAS[ys[0]]; for(const k of ys) if(k <= y) v = IAS[k]; return v; }
+function jovemPct(){ const j = state.cfg.irs; if(!j.jovem) return 0; const a = +j.jovemAno || 1; return a <= 1 ? 1 : a <= 4 ? .75 : a <= 7 ? .5 : a <= 10 ? .25 : 0; }
+function jovemIsento(total, y){ const p = jovemPct(); return p ? Math.min(total * p, 55 * iasDoAno(y) / 14) : 0; }
+function irsDoMes(R, he, y, pctManual, fator){
+  const auto = irsRetention(R, y), manual = pctManual !== undefined && pctManual !== null;
+  const regBruto = manual ? R*pctManual/100 : auto.val;
+  const eff = R ? regBruto / R : 0;
+  const f = manual ? 1 : (fator || 1);
+  // IRS Jovem: a parte isenta reparte-se pelo vencimento e pelos feriados/horas extra
+  const T = R + he, isento = jovemIsento(T, y), k = T ? (T - isento) / T : 1;
+  const reg = irsRound(regBruto * k * f), heIrs = irsRound(he * eff * 0.5 * k * f);
+  return {reg, he:heIrs, total: reg + heIrs, eff: eff * f, autoPct: R ? auto.val/R*100 : 0, tabela:auto.tabela, year:auto.year, limite:auto.limite, reduzido: f !== 1, isento: r2(isento), jovem: isento > 0};
+}
+function P_manualPct(mm, I){ return (mm.irsPct !== undefined && mm.irsPct !== null) ? mm.irsPct : I.autoPct; }
+/* Dias de transporte pagos: a escala dá o valor automático, mas pode ser corrigido à mão em cada mês
+   (mm.trDiasA = dias do próprio mês, mm.trDiasB = dias do fim do mês anterior; vazio = automático) */
+function diasTr(mm, campo, auto){ const v = mm && mm[campo]; return (v === undefined || v === null || v === "" || isNaN(+v)) ? auto : Math.max(0, +v); }
+function payment(y,m){
+  const c = state.cfg, M = c.irsMetodo, cur = monthData(y,m), p = prevMonth(y,m), prv = monthData(p.y,p.m);
+  const mm = state.meses[monthKey(y,m)] || {}, mp = state.meses[monthKey(p.y,p.m)] || {};
+  const fixo = fixoTotal();
+  const vFer = effFeriado(fixo), vHn = effHoraNoturna();
+  const ferA = r2(cur.ferA*vFer), ferB = r2(prv.ferB*vFer);
+  const extra = r2(r2(mm.extra||0) + cur.heA + prv.heB);   // horas extra: até ao dia de corte no mês, depois no seguinte
+  const nTrA = diasTr(mm, "trDiasA", cur.trA), nTrB = diasTr(mm, "trDiasB", prv.trB);
+  const trA = r2(nTrA*c.transporte), trB = r2(nTrB*c.transporte);
+  const hPagas = Math.max(0, r2(prv.horas - c.horasIsentas));
+  const not = r2(hPagas*vHn);
+  const outrosAb = r2(mm.outrosAbonos||0);   // ex.: observação dos OOV do mês anterior
+  const subs = subsidiosDoMes(y, m, fixo);
+  const tardio = r2(not + trB + outrosAb + prv.ofVal);   // rendimentos normais do mês anterior pagos agora
+  const bruto = r2(fixo+ferA+ferB+extra+trA+tardio + subs.reduce((a,b)=>a+b.valor,0));
+  // SS calculada em separado sobre o que é do mês e o que é do mês anterior (como no recibo)
+  // cada parcela da SS é cortada ao cêntimo, sem arredondar (recibo de novembro de 2026: 1.087,08 € e 188,21 €)
+  const ssCorte = v => Math.floor(v * 100 + 1e-6) / 100;
+  const ss = r2(ssCorte((bruto - tardio - ferB - prv.heB)*c.ss/100) + ssCorte((tardio + ferB + prv.heB)*c.ss/100));
+
+  // remuneração própria do mês e o que conta como trabalho suplementar
+  // Feriados como trabalho suplementar: retêm no mês em que são pagos, mesmo os do mês anterior
+  // (recibo de maio: feriados de abril retidos com a taxa de maio; recibo de junho: incluídos no recálculo de maio)
+  const heFer = M.feriadoHE;
+  let base = r2(fixo + trA + (heFer ? 0 : ferA)), he = r2(extra + (heFer ? ferA + ferB : 0));
+  let acerto = null;
+  if(M.recalcular){
+    // rendimentos normais do mês anterior pagos agora: recalcula-se o IRS desse mês (como no recibo)
+    const pp = prevMonth(p.y, p.m), prv2 = monthData(pp.y, pp.m);
+    const prvTrA = r2(diasTr(mp, "trDiasA", prv.trA)*c.transporte), prvFerA = r2(prv.ferA*vFer), prvFerB = r2(prv2.ferB*vFer), prvExtra = r2(r2(mp.extra||0) + prv.heA + prv2.heB);
+    const pBase = r2(fixo + prvTrA + (heFer ? 0 : prvFerA)), pHe = r2(prvExtra + (heFer ? prvFerA + prvFerB : 0));
+    const antes = irsDoMes(pBase, pHe, p.y, null);
+    const pBase2 = r2(pBase + tardio + (heFer ? 0 : ferB));
+    const depois = irsDoMes(pBase2, pHe, p.y, null);
+    // o acerto é IRS do mês anterior: retém-se por inteiro, sem a redução de 50 % do mês do pagamento
+    // (recibo de novembro de 2026: outubro recalculado de 1.565 € para 2.320 €, acerto de 755 € por inteiro)
+    const dif = depois.total - antes.total;
+    acerto = {antes: antes.total, depois: depois.total, valor: dif, pct: depois.eff*100, reduzido: false};
+  } else {
+    base = r2(base + tardio + (heFer ? 0 : ferB));
+  }
+  const manual = false; // a taxa vem sempre das tabelas de retenção
+  const I0 = irsRetention(base, y);
+  const I = irsDoMes(base, he, y, manual ? mm.irsPct : null, fatorReducao(y, m, base, I0.limite));
+  const irsSubs = subs.reduce((a,b)=>a+b.irs,0);
+  const irsTotal = r2(I.total + (acerto ? acerto.valor : 0) + irsSubs);
+  const outros = r2(mm.outros||0);
+  const desc = r2(c.descontos.reduce((a,b)=>a+(+b.valor||0),0) + outros);
+  const liquido = r2(bruto - ss - irsTotal - desc);
+  const alim = r2(cur.trab*c.alimentacao);
+  return {cur,prv,p,fixo,ferA,ferB,extra,trA,trB,nTrA,nTrB,hPagas,not,outrosAb,subs,bruto,ss,base,he,I,acerto,irsTotal,outros,vFer,vHn,manual,
+          reducao: reducaoDoMes(y,m), irsYear:I.year, irsTab:I.tabela, irsPct: P_manualPct(mm, I), irsPctAuto:I.autoPct, desc, liquido, alim};
+}
+
+/* ---------- interface ---------- */
+let state = null;
+</script>
+<script>
+"use strict";
+{
+const SYNC_KEY = "ferias-trocas-codigo", TROCA_KEY = "ferias-trocas-lista", PLAN_KEY = "ferias-trocas-plano";
+let ultPers = [], abertos = new Set(), liqAno = "";
+let base = {}, plan = {}, modo = "ferias", planRemoto = false, planT = null, planBusy = false, planDirty = false;
+function limpaPlano(o){ const r = {}; if(o && typeof o === "object") for(const [k, v] of Object.entries(o)) if(/^\d{4}-\d{2}-\d{2}$/.test(k) && v === 1) r[k] = 1; return r; }
+try{ plan = limpaPlano(JSON.parse(localStorage.getItem(PLAN_KEY) || "{}")); }catch(e){}
+const baseF = k => !!(base[k] && base[k].s === "F");
+function aplicaPlano(){
+  if(!state) return;
+  const d = Object.assign({}, base);
+  for(const k in plan){ if(baseF(k)) continue; const old = base[k] || {}, n = {s: "F"}; if(old.he) n.he = old.he; if(old.f !== undefined) n.f = old.f; d[k] = n; }
+  state.dias = d;
+}
+function estadoPlano(t){ const el = $("estadoF"); if(el) el.textContent = t; }
+async function lerPlano(cod){
+  try{
+    const r = await fetch("/api/ferias", {headers: {"X-Sync-Code": cod}, cache: "no-store"});
+    if(r.status === 503){ planRemoto = false; estadoPlano("Guardadas só neste aparelho: falta a ligação FERIAS no Cloudflare."); return; }
+    const j = await r.json(); if(!r.ok) throw 0;
+    planRemoto = true;
+    const remoto = limpaPlano(j.dias);
+    if(j.existe) plan = remoto; else if(Object.keys(plan).length) guardaPlano();   // primeira vez: envia o que já havia neste aparelho
+    try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); }catch(e){}
+    estadoPlano("Guardadas e sincronizadas em todos os aparelhos.");
+  }catch(e){ estadoPlano("Sem ligação ao servidor: guardadas neste aparelho."); }
+}
+function guardaPlano(){
+  try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); }catch(e){}
+  if(!planRemoto || !codigo) return;
+  planDirty = true; clearTimeout(planT); planT = setTimeout(enviaPlano, 600);
+}
+async function enviaPlano(){
+  if(planBusy || !planDirty) return; planBusy = true; planDirty = false; estadoPlano("A guardar…");
+  try{
+    const r = await fetch("/api/ferias", {method: "PUT", headers: {"X-Sync-Code": codigo, "Content-Type": "application/json"}, body: JSON.stringify({dias: plan})});
+    if(!r.ok) throw 0; estadoPlano("Guardadas e sincronizadas em todos os aparelhos.");
+  }catch(e){ planDirty = true; estadoPlano("Não foi possível guardar no servidor; ficou neste aparelho e volta a tentar."); }
+  planBusy = false; if(planDirty) planT = setTimeout(enviaPlano, 4000);
+}
+const $ = id => document.getElementById(id);
+const hoje = new Date(), hojeK = keyOf(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+let ano = hoje.getFullYear(), codigo = null, lidoEm = 0, troca = [];
+try{ codigo = localStorage.getItem(SYNC_KEY); troca = JSON.parse(localStorage.getItem(TROCA_KEY) || "[]") || []; }catch(e){}
+if(!Array.isArray(troca)) troca = [];
+troca = troca.filter(t => t && typeof t.k === "string").map(t => ({k: /^\d{4}-\d{2}-\d{2}$/.test(t.k) ? t.k : "", s: ["-","M","T","N","TR","F"].includes(t.s) ? t.s : undefined}));
+let tt; function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2600); }
+const guardaTroca = () => { try{ localStorage.setItem(TROCA_KEY, JSON.stringify(troca)); }catch(e){} };
+
+/* ---------- pontos de férias (AE, cl. 52.ª, n.º 2) ---------- */
+const PONTOS = [[1,1],[1,1],[1,1],[4,4],[4,4],[4,8],[12,12],[12,12],[10,6],[4,4],[1,1],[2,8]];
+const ptsDia = (m, d) => PONTOS[m][d <= 15 ? 0 : 1];
+function pontosAno(y){ let p = 0, n = 0; for(let m = 0; m < 12; m++) for(let d = 1, t = daysIn(y, m); d <= t; d++) if(dayInfo(y, m, d).ferias){ p += ptsDia(m, d); n++; } return {p, n}; }
+
+/* ---------- ligação (só leitura) ---------- */
+function limpaCodigo(v){ v = String(v || ""); const m = v.match(/ligar=([A-Za-z2-7-]+)/); if(m) v = m[1]; return v.toUpperCase().replace(/[^A-Z2-7]/g, ""); }
+async function ler(cod){
+  const r = await fetch("/api/venc", {headers: {"X-Sync-Code": cod}, cache: "no-store"});
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok) throw new Error((j && j.erro) || "Erro " + r.status);
+  if(!j || typeof j.dados !== "string") throw new Error("Resposta inesperada.");
+  return normalize(JSON.parse(j.dados));
+}
+async function carregar(cod, silencioso){
+  $("st").textContent = "A ler a app Vencimento…";
+  try{
+    const s = await ler(cod);
+    state = s; base = s.dias; for(const k in holidayCache) delete holidayCache[k];
+    codigo = cod; lidoEm = Date.now();
+    await lerPlano(cod); aplicaPlano();
+    try{ localStorage.setItem(SYNC_KEY, cod); }catch(e){}
+    mostrar(); if(!silencioso) toast("Dados da app Vencimento lidos.");
+    return true;
+  }catch(e){
+    if(!state){ mostrarLigar(e.message); }
+    else $("st").textContent = "Não foi possível atualizar: " + e.message;
+    return false;
+  }
+}
+function mostrarLigar(msg){
+  $("secConnect").hidden = false; $("main").hidden = true; $("bar").hidden = true; 
+  $("codeMsg").textContent = msg || "";
+}
+$("fCode").addEventListener("submit", async e => {
+  e.preventDefault(); const c = limpaCodigo($("code").value);
+  if(c.length !== 24){ $("codeMsg").textContent = "O código tem 24 letras e números (pode colar com ou sem traços)."; return; }
+  $("codeMsg").textContent = "A ligar…"; await carregar(c);
+});
+$("reload").onclick = () => codigo && carregar(codigo);
+$("logout").onclick = () => { try{ localStorage.removeItem(SYNC_KEY); localStorage.removeItem(PLAN_KEY); }catch(e){} plan = {}; codigo = null; state = null; mostrarLigar("Desligado neste aparelho."); };
+$("prevY").onclick = () => { ano--; render(); };
+$("nextY").onclick = () => { ano++; render(); };
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && codigo && Date.now() - lidoEm > 60000) carregar(codigo, true); });
+
+function mostrar(){
+  $("secConnect").hidden = true; $("main").hidden = false; $("bar").hidden = false; 
+  render();
+}
+
+/* ---------- calendário do ano ---------- */
+function renderCal(){
+  const sel = new Set(modo === "troca" ? troca.map(t => t.k) : []);
+  let h = "";
+  for(let m = 0; m < 12; m++){
+    const off = (dowOf(ano, m, 1) + 6) % 7, n = daysIn(ano, m);
+    let cells = "", fer = 0, pts = 0;
+    for(let i = 0; i < off; i++) cells += "<span></span>";
+    for(let d = 1; d <= n; d++){
+      const i = dayInfo(ano, m, d), s = i.s === "-" ? "" : (i.s === "F" && plan[i.k] && !baseF(i.k)) ? "P" : i.s;
+      if(i.ferias){ fer++; pts += ptsDia(m, d); }
+      const cls = ["d", s, holidays(ano).has(i.k.slice(5)) ? "ho" : "", sel.has(i.k) ? "sel" : "", i.k === hojeK ? "today" : ""].join(" ");
+      const lab = i.ferias ? ptsDia(m, d) + " pt" : (s || "");
+      cells += `<button class="${cls}" data-k="${i.k}" aria-label="${d} de ${MESES[m]}: ${nomeTurno(i.s)}${i.ferias ? ", " + ptsDia(m, d) + " pontos" : ""}"><b>${d}</b><small>${lab}</small></button>`;
+    }
+    h += `<div class="mo"><h3>${MESES[m]}<span>${fer ? fer + " d férias · " + pts + " pts" : ""}</span></h3><div class="grid">${["S","T","Q","Q","S","S","D"].map(x => `<span class="wd">${x}</span>`).join("")}${cells}</div></div>`;
+  }
+  $("cal").innerHTML = h;
+}
+$("cal").addEventListener("click", e => {
+  const b = e.target.closest(".d"); if(!b) return;
+  if(modo === "ferias"){
+    const k = b.dataset.k, dd = `${+k.slice(8)}/${+k.slice(5,7)}`;
+    if(baseF(k)){ toast(`${dd} já está como férias na app Vencimento.`); return; }
+    if(plan[k]){ delete plan[k]; toast(`${dd}: férias desmarcadas.`); }
+    else { plan[k] = 1; const m = +k.slice(5,7) - 1, d = +k.slice(8); toast(`${dd}: férias marcadas (+${ptsDia(m, d)} ${ptsDia(m, d) === 1 ? "ponto" : "pontos"}).`); }
+    aplicaPlano(); guardaPlano(); render(); return;
+  }
+  const k = b.dataset.k, ix = troca.findIndex(t => t.k === k);
+  if(ix >= 0){ troca.splice(ix, 1); toast("Dia tirado da simulação."); }
+  else {
+    const vazia = troca.findIndex(t => !t.k);
+    if(vazia >= 0) troca[vazia] = {k, s: undefined}; else troca.push({k, s: undefined});
+    toast(`Dia ${+k.slice(8)}/${+k.slice(5,7)} na simulação: escolha o turno novo em baixo.`);
+  }
+  guardaTroca(); render();
+});
+
+/* ---------- modo do calendário e férias marcadas aqui ---------- */
+$("modo").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return;
+  modo = b.dataset.m; for(const x of $("modo").children) x.setAttribute("aria-pressed", String(x === b)); render();
+});
+const dataDe = v => { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+function percorre(de, ate, f){
+  let a = dataDe(de), b = dataDe(ate); if(b < a) [a, b] = [b, a];
+  let n = 0; for(let d = new Date(a); d <= b && n < 400; d.setDate(d.getDate() + 1), n++) f(keyOf(d.getFullYear(), d.getMonth(), d.getDate()), d);
+  return a;
+}
+$("fPer").addEventListener("submit", e => {
+  e.preventDefault(); const de = $("pDe").value, ate = $("pAte").value; if(!de || !ate) return;
+  const serv = $("pServ").checked; let n = 0;
+  const a = percorre(de, ate, (k, d) => {
+    if(baseF(k) || plan[k]) return;
+    if(serv && !dayInfo(d.getFullYear(), d.getMonth(), d.getDate()).work) return;
+    plan[k] = 1; n++;
+  });
+  ano = a.getFullYear(); aplicaPlano(); guardaPlano(); render();
+  toast(n ? `${n} ${n === 1 ? "dia marcado" : "dias marcados"} como férias.` : "Nenhum dia novo para marcar nesse período.");
+});
+$("pApaga").onclick = () => {
+  const de = $("pDe").value, ate = $("pAte").value;
+  if(!de || !ate){ toast("Escolha as datas De e Até do período a desmarcar."); return; }
+  let n = 0; percorre(de, ate, k => { if(plan[k]){ delete plan[k]; n++; } });
+  aplicaPlano(); guardaPlano(); render(); toast(`${n} ${n === 1 ? "dia desmarcado" : "dias desmarcados"}.`);
+};
+let limpaEm = 0;
+$("pLimpa").onclick = () => {
+  if(Date.now() - limpaEm > 3000){ limpaEm = Date.now(); toast(`Toque outra vez para apagar as férias marcadas aqui em ${ano}.`); return; }
+  let n = 0; for(const k of Object.keys(plan)) if(k.startsWith(ano + "-")){ delete plan[k]; n++; }
+  aplicaPlano(); guardaPlano(); render(); toast(`${n} ${n === 1 ? "dia apagado" : "dias apagados"} de ${ano}.`);
+};
+$("perCusto").addEventListener("click", e => {
+  const ap = e.target.closest("[data-apper]"), vd = e.target.closest("[data-verd]"), ad = e.target.closest("[data-apd]");
+  if(vd){ const k = vd.dataset.verd; abertos.has(k) ? abertos.delete(k) : abertos.add(k); renderResumo(); return; }
+  if(ad){ const k = ad.dataset.apd; delete plan[k]; aplicaPlano(); guardaPlano(); render(); toast(`Férias de ${+k.slice(8)}/${+k.slice(5,7)} apagadas.`); return; }
+  if(ap){
+    const q = ultPers[+ap.dataset.apper]; if(!q) return;
+    let n = 0; q.dias.forEach(k => { if(plan[k] && !baseF(k)){ delete plan[k]; n++; } });
+    abertos.delete(q.ini); aplicaPlano(); guardaPlano(); render();
+    toast(`Período apagado: ${n} ${n === 1 ? "dia" : "dias"} de férias.`);
+  }
+});
+function renderResumo(){
+  const P = pontosAno(ano), meus = Object.keys(plan).filter(k => k.startsWith(ano + "-") && !baseF(k)).sort();
+  // todas as férias do ano (app Vencimento e marcadas aqui)
+  const todas = [];
+  for(let m = 0; m < 12; m++) for(let d = 1, n = daysIn(ano, m); d <= n; d++) if(dayInfo(ano, m, d).ferias) todas.push(keyOf(ano, m, d));
+  let custo = "", tabela = "";
+  if(todas.length && fixoTotal()){
+    // custo = o que deixa de receber por estar de férias em vez do turno que teria:
+    // marcadas aqui → o turno da escala da app Vencimento; férias da app Vencimento → o turno da rotação
+    const alt = k => { const [y, m, d] = k.split("-").map(Number); return !baseF(k) && base[k] && base[k].s !== undefined ? base[k].s : rotationShift(y, m - 1, d); };
+    const semRot = !rotPattern().length && todas.some(baseF);
+    const pers = [];
+    todas.forEach(k => {
+      const ult = pers.length && pers[pers.length - 1];
+      if(ult){
+        let t = dataDe(ult.fim), quebra = false;
+        for(t.setDate(t.getDate() + 1); keyOf(t.getFullYear(), t.getMonth(), t.getDate()) !== k; t.setDate(t.getDate() + 1))
+          if(dayInfo(t.getFullYear(), t.getMonth(), t.getDate()).work){ quebra = true; break; }   // um dia de serviço parte o período
+        if(!quebra){ ult.fim = k; ult.dias.push(k); return; }
+      }
+      pers.push({ini: k, fim: k, dias: [k]});
+    });
+    const R = simular(todas.map(k => ({k, s: alt(k)})));
+    const porPer = pers.map(q => {
+      const r = simular(q.dias.map(k => ({k, s: alt(k)})));
+      const pts = q.dias.reduce((a, k) => a + ptsDia(+k.slice(5,7) - 1, +k.slice(8)), 0);
+      const recibos = r.rs.filter(x => Math.abs(x.liq) >= 0.005).map(x => MESES[x.q.m].slice(0,3).toLowerCase());
+      const nAqui = q.dias.filter(k => !baseF(k)).length;
+      const origem = nAqui === q.dias.length ? "marcadas aqui" : nAqui ? "app Vencimento e aqui" : "app Vencimento";
+      return {...q, pts, liq: -r.total, alim: -r.alim, recibos, origem};
+    });
+    ultPers = porPer;
+    const tot = -R.total, totA = -R.alim, soma = porPer.reduce((a, q) => a + q.liq, 0);
+    const fmtK = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`;
+    const cor = v => v < -0.004 ? "dn" : v > 0.004 ? "up" : "", v0 = v => Math.abs(v) >= 0.005 ? sinal(v) : "0,00 €";
+    tabela = `<h3>Custo das férias por período (${ano})</h3><table><thead><tr><th>Período</th><th class="r">Dias</th><th class="r">Pontos</th><th class="r">Líquido</th><th class="r">Alim.</th></tr></thead><tbody>` +
+      porPer.map((q, ix) => {
+        const aqui = q.dias.filter(k => !baseF(k)), aberto = abertos.has(q.ini);
+        const acts = `<div class="acts">${aqui.length ? `<button type="button" data-apper="${ix}">${aqui.length === q.dias.length ? "Apagar período" : "Apagar os marcados aqui"}</button>` : ""}<button type="button" data-verd="${q.ini}" aria-expanded="${aberto}">${aberto ? "Esconder dias" : "Ver dias"}</button></div>`;
+        const chips = aberto ? `<tr><td colspan="5"><div class="chipd">${q.dias.map(k => baseF(k)
+            ? `<span class="fixo" title="Marcado na app Vencimento: apaga-se lá">${fmtK(k)} · Vencimento</span>`
+            : `<span>${fmtK(k)}<button type="button" data-apd="${k}" aria-label="Apagar férias de ${fmtK(k)}" title="Apagar este dia">×</button></span>`).join("")}</div></td></tr>` : "";
+        return `<tr><td>${q.ini === q.fim ? fmtK(q.ini) : fmtK(q.ini) + " – " + fmtK(q.fim)}<small>${q.origem}${q.recibos.length ? " · recibos de " + q.recibos.join(", ") : ""}</small>${acts}</td><td class="r">${q.dias.length}</td><td class="r">${q.pts}</td><td class="r ${cor(q.liq)}">${v0(q.liq)}</td><td class="r ${cor(q.alim)}">${v0(q.alim)}</td></tr>${chips}`;
+      }).join("") +
+      `<tr class="sum"><td>Total</td><td class="r">${todas.length}</td><td class="r">${P.p}</td><td class="r ${cor(tot)}">${v0(tot)}</td><td class="r ${cor(totA)}">${v0(totA)}</td></tr></tbody></table>` +
+      `<p class="note">Custo: o que deixa de receber por estar de férias em vez de trabalhar o turno que teria (pela escala da app Vencimento ou, nas férias marcadas lá, pela rotação). Alim.: subsídio de alimentação, à parte do líquido.` +
+      (Math.abs(soma - tot) >= 0.01 ? ` A soma dos períodos (${sinal(soma)}) difere um pouco do total porque, juntas, as férias mudam as horas noturnas acima das ${num(state.cfg.horasIsentas)} h e o IRS de outra forma; o total é o valor certo.` : "") +
+      (semRot ? " A app Vencimento não tem a rotação definida, por isso as férias marcadas lá aparecem sem custo." : "") +
+      (todas.some(baseF) ? " As férias que vêm da app Vencimento só se apagam lá." : "") + `</p>`;
+    custo = `<div><span class="num ${cor(tot)}">${v0(tot)}</span><small>no líquido, por causa das férias de ${ano}${Math.abs(totA) >= 0.005 ? ` (alimentação ${sinal(totA)})` : ""}</small></div>`;
+  }
+  const falta = 26 - P.n;
+  $("resumoF").innerHTML = `<div><span class="num">${P.n}<span style="font-size:16px;color:var(--mut)"> / 26</span></span><small>dias de férias em ${ano}${falta > 0 ? ` (faltam ${falta})` : falta < 0 ? ` (${-falta} a mais)` : ""}</small></div>
+    <div><span class="num">${P.p}</span><small>pontos em ${ano}</small></div>
+    <div><span class="num">${meus.length}</span><small>marcados aqui${P.n - meus.length ? `, ${P.n - meus.length} na app Vencimento` : ""}</small></div>${custo}${liqAno ? `<div><span class="num">${liqAno}</span><small>líquido do ano ${ano}, com estas férias</small></div>` : ""}`;
+  $("perCusto").innerHTML = tabela;
+  $("modoHint").textContent = modo === "ferias" ? "Toque num dia para marcar ou desmarcar férias. Por baixo de cada dia de férias aparecem os seus pontos." : "Toque nos dias que quer trocar; depois escolha o turno novo de cada um no simulador, mais abaixo.";
+}
+
+/* ---------- pontos ---------- */
+function renderPontos(){
+  const runs = [];
+  let cur = null;
+  for(let m = 0; m < 12; m++) for(let d = 1, n = daysIn(ano, m); d <= n; d++){
+    const i = dayInfo(ano, m, d);
+    if(i.ferias){
+      if(cur && cur.aberto){ cur.fim = i.k; cur.n++; cur.p += ptsDia(m, d); }
+      else { cur = {ini: i.k, fim: i.k, n: 1, p: ptsDia(m, d), aberto: true}; runs.push(cur); }
+    } else if(cur && i.work) cur.aberto = false;   // um dia de trabalho fecha o período; folgas e feriados no meio não o partem
+  }
+  const fmt = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`;
+  const P = pontosAno(ano);
+  $("per").innerHTML = runs.length ? `<table><thead><tr><th>Período</th><th class="r">Dias</th><th class="r">Pontos</th></tr></thead><tbody>${runs.map(r => `<tr><td>${r.ini === r.fim ? fmt(r.ini) : fmt(r.ini) + " – " + fmt(r.fim)}</td><td class="r">${r.n}</td><td class="r"><b>${r.p}</b></td></tr>`).join("")}<tr class="sum"><td>Total ${ano}</td><td class="r">${P.n}</td><td class="r">${P.p}</td></tr></tbody></table>`
+    : `<p class="empty">Ainda sem dias de férias (F) na escala de ${ano}. Marque-os em cima, ou simule em baixo escolhendo «Férias» como turno novo.</p>`;
+  $("tab").innerHTML = PONTOS.map((r, m) => `<tr><td>${MESES[m]}</td><td class="r">${r[0]}</td><td class="r">${r[1]}</td></tr>`).join("");
+}
+
+/* ---------- simulador de trocas ----------
+   Uma mudança no mês X mexe nos recibos de X (transporte até ao corte, feriados, alimentação),
+   de X+1 (horas noturnas, transporte e feriados depois do corte, acerto do IRS) e de X+2 (acerto do IRS). */
+const OPC = ["-","M","T","N","TR","F"];
+function nomeTurno(s){ return s === "-" || !s ? "Folga" : (SHIFT_NAMES[s] || s); }
+const mesMais = (y, m, n) => { const t = y * 12 + m + n; return {y: Math.floor(t / 12), m: ((t % 12) + 12) % 12}; };
+const sinal = v => (v > 0.004 ? "+" : v < -0.004 ? "−" : "") + eur(Math.abs(v));
+function horarioTurno(s){
+  const a = areaAtual(), h = HOR_EXTRA[s] || (a && a.hor[s]);
+  if(!h) return null;
+  const [i, f] = h.split("–").map(x => { const [hh, mm] = x.split(":").map(Number); return hh * 60 + mm; });
+  return {ini: i, fim: f <= i ? f + 1440 : f};
+}
+function simular(lista){
+  const meses = new Map(), trabM = new Map(), anos = new Set();
+  lista.forEach(c => {
+    const y = +c.k.slice(0,4), m = +c.k.slice(5,7) - 1; anos.add(y);
+    trabM.set(monthKey(y, m), {y, m});
+    for(let n = 0; n < 3; n++){ const q = mesMais(y, m, n); meses.set(monthKey(q.y, q.m), q); }
+  });
+  const srt = (a, b) => a.y * 12 + a.m - (b.y * 12 + b.m);
+  const ord = [...meses.values()].sort(srt), trab = [...trabM.values()].sort(srt), anosL = [...anos].sort();
+  const info = k => { const [y, m, d] = k.split("-").map(Number); return dayInfo(y, m - 1, d); };
+  const A = ord.map(q => payment(q.y, q.m)), mdA = trab.map(q => monthData(q.y, q.m)), d0 = lista.map(c => info(c.k)), pA = anosL.map(pontosAno);
+  const guard = state.dias; let D, mdD, d1, pD, avisos = [];
+  state.dias = Object.assign({}, guard);
+  try{
+    lista.forEach(c => { const old = guard[c.k] || {}, n = {s: c.s}; if(old.he) n.he = old.he; if(old.f !== undefined) n.f = old.f; state.dias[c.k] = n; });
+    D = ord.map(q => payment(q.y, q.m)); mdD = trab.map(q => monthData(q.y, q.m)); d1 = lista.map(c => info(c.k)); pD = anosL.map(pontosAno);
+    // descanso mínimo de 11 h entre turnos (Código do Trabalho, art. 214.º)
+    const vistos = new Set();
+    lista.forEach(c => {
+      const [y, m, d] = c.k.split("-").map(Number);
+      [-1, 0].forEach(o => {
+        const a = new Date(Date.UTC(y, m - 1, d + o)), b = new Date(Date.UTC(y, m - 1, d + o + 1));
+        const ka = keyOf(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()); if(vistos.has(ka)) return; vistos.add(ka);
+        const ia = dayInfo(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()), ib = dayInfo(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
+        const ha = ia.work && horarioTurno(ia.s), hb = ib.work && horarioTurno(ib.s);
+        if(!ha || !hb) return;
+        const dsc = 1440 + hb.ini - ha.fim, da = `${pad(a.getUTCDate())}/${pad(a.getUTCMonth() + 1)}`, db = `${pad(b.getUTCDate())}/${pad(b.getUTCMonth() + 1)}`;
+        if(dsc < 660) avisos.push(dsc <= 0 ? `${nomeTurno(ia.s)} de ${da} e ${nomeTurno(ib.s).toLowerCase()} de ${db} sobrepõem-se: o segundo turno começa antes de o primeiro acabar.`
+          : `Entre ${nomeTurno(ia.s).toLowerCase()} de ${da} e ${nomeTurno(ib.s).toLowerCase()} de ${db} ficam só ${Math.floor(dsc / 60)} h${dsc % 60 ? " " + pad(dsc % 60) : ""} de descanso (mínimo legal: 11 h).`);
+      });
+    });
+  } finally { state.dias = guard; }
+  const rs = ord.map((q, i) => {
+    const a = A[i], b = D[i], dif = f => r2(f(b) - f(a)), mm = state.meses[monthKey(q.y, q.m)] || {};
+    return {q, a, b, liq: dif(P => P.liquido), alim: dif(P => P.alim), bruto: dif(P => P.bruto), tr: dif(P => P.trA + P.trB), not: dif(P => P.not),
+      fer: dif(P => P.ferA + P.ferB), extra: dif(P => P.extra), ss: dif(P => P.ss), irs: dif(P => P.irsTotal), acerto: dif(P => P.acerto ? P.acerto.valor : 0),
+      manualTr: mm.trDiasA !== undefined || mm.trDiasB !== undefined};
+  });
+  return {lista, rs, total: r2(rs.reduce((s, x) => s + x.liq, 0)), alim: r2(rs.reduce((s, x) => s + x.alim, 0)), d0, d1, trab, mdA, mdD, avisos,
+    pontos: anosL.map((y, i) => ({y, antes: pA[i].p, depois: pD[i].p}))};
+}
+function notas(R){
+  const c = state.cfg, vHn = effHoraNoturna(), vFer = effFeriado(fixoTotal()), out = [];
+  R.lista.forEach((ch, i) => {
+    const a = R.d0[i], b = R.d1[i], [y, m, d] = ch.k.split("-").map(Number);
+    if(a.s === b.s) return;
+    const nx = mesMais(y, m - 1, 1), corte = corteTransporte(y, m - 1), corteF = c.diaCorteFeriados ?? corte, p = [];
+    if(a.t !== b.t) p.push(`${b.t ? "ganha" : "perde"} 1 dia de transporte (${eur(c.transporte)}), pago em ${d <= corte ? MESES[m - 1] + ` (até ao dia ${corte} é pago no próprio mês)` : MESES[nx.m] + ` (depois do dia ${corte} passa para o mês seguinte)`}`);
+    if(a.work && a.f && !b.work) p.push(`deixa de trabalhar num feriado: perde ${eur(vFer)} do feriado a dobrar, que seria pago em ${d <= corteF ? MESES[m - 1] : MESES[nx.m]}`);
+    if(!a.work && b.work && b.f) p.push(`trabalha num feriado: ganha ${eur(vFer)} do feriado a dobrar, pago em ${d <= corteF ? MESES[m - 1] : MESES[nx.m]}`);
+    if(a.h !== b.h) p.push(`${b.h > a.h ? "mais" : "menos"} ${num(Math.abs(b.h - a.h))} h noturnas (${num(a.h)} h → ${num(b.h)} h)`);
+    if(a.work !== b.work) p.push(`${b.work ? "ganha" : "perde"} o subsídio de alimentação do dia (${eur(c.alimentacao)}, à parte do líquido)`);
+    if(a.ferias !== b.ferias) p.push(`${b.ferias ? "soma" : "tira"} ${ptsDia(m - 1, d)} ${ptsDia(m - 1, d) === 1 ? "ponto" : "pontos"} de férias`);
+    if(!p.length) p.push("não muda transporte, horas noturnas, feriado nem alimentação");
+    out.push(`<b>${pad(d)}/${pad(m)} (${DOW[a.dow]}): ${esc(nomeTurno(a.s))} → ${esc(nomeTurno(b.s))}</b>: ${p.join("; ")}.`);
+  });
+  R.trab.forEach((q, i) => {
+    const hA = R.mdA[i].horas, hD = R.mdD[i].horas; if(hA === hD) return;
+    const isn = c.horasIsentas, pA = Math.max(0, r2(hA - isn)), pD = Math.max(0, r2(hD - isn)), nx = mesMais(q.y, q.m, 1);
+    let t = `<b>Horas noturnas de ${MESES[q.m]}</b>: ${num(hA)} h → ${num(hD)} h. As primeiras ${num(isn)} h do mês não são pagas, por isso as horas pagas passam de ${num(pA)} h para ${num(pD)} h`;
+    t += pA === pD ? ": não muda nada no recibo." : ` (${sinal((pD - pA) * vHn)} no recibo de ${MESES[nx.m]}, a ${eur(vHn)} por hora).`;
+    if(pA !== pD && (hA < isn || hD < isn)) t += ` Parte da diferença fica dentro das ${num(isn)} h que não são pagas.`;
+    out.push(t);
+  });
+  const dsc = v => v > 0 ? `mais ${eur(v)} descontados` : `menos ${eur(-v)} descontados`;
+  R.rs.forEach(x => {
+    if([x.bruto, x.irs, x.ss].every(v => Math.abs(v) < 0.005)) return;
+    const pm = mesMais(x.q.y, x.q.m, -1);
+    let t = `<b>Recibo de ${MESES[x.q.m]} ${x.q.y}</b>: bruto ${sinal(x.bruto)}; Segurança Social: ${dsc(x.ss)}; IRS: ${Math.abs(x.irs) < 0.005 ? "igual" : dsc(x.irs)}`;
+    if(Math.abs(x.acerto) >= 0.005) t += ` (o acerto do IRS de ${MESES[pm.m]}, recalculado com o que passa para este recibo, conta ${x.acerto > 0 ? "mais" : "menos"} ${eur(Math.abs(x.acerto))})`;
+    t += `. No líquido: <b>${sinal(x.liq)}</b>`;
+    if(Math.abs(x.bruto) >= 0.005 && Math.sign(x.bruto) === Math.sign(x.liq) && Math.abs(x.liq) < Math.abs(x.bruto)) t += `; ${num((1 - x.liq / x.bruto) * 100)} % da diferença do bruto vai para impostos e descontos`;
+    else if(Math.abs(x.liq) > Math.abs(x.bruto) + 0.005) t += `; mais do que a diferença do bruto, porque o acerto do IRS do mês anterior também muda`;
+    out.push(t + ".");
+  });
+  if(R.rs.some(x => x.manualTr)) out.push("Nalgum destes meses os dias de transporte estão escritos à mão na app Vencimento; esses meses usam esse número e não refletem a troca no transporte.");
+  return out;
+}
+function renderTroca(){
+  if(!troca.length) troca.push({k: "", s: undefined});
+  $("rows").innerHTML = troca.map((t, i) => {
+    let ag = "Escolha o dia";
+    if(t.k){ const [y, m, d] = t.k.split("-").map(Number), inf = dayInfo(y, m - 1, d); ag = `Agora: ${nomeTurno(inf.s)}${inf.f ? " (feriado)" : ""}`; }
+    return `<div class="tr-row"><input type="date" data-tk="${i}" value="${t.k}" aria-label="Dia ${i + 1} da troca"><span class="agora">${esc(ag)}</span>
+      <select data-ts="${i}" aria-label="Turno novo do dia ${i + 1}"><option value="" ${t.s === undefined ? "selected" : ""} disabled>Turno novo…</option>${OPC.map(o => `<option value="${o}" ${t.s === o ? "selected" : ""}>${o === "-" ? "Folga" : o === "F" ? "Férias" : SHIFT_NAMES[o]}</option>`).join("")}</select>
+      <button type="button" data-tx="${i}" aria-label="Tirar este dia" title="Tirar este dia">×</button></div>`;
+  }).join("");
+  const ok = troca.filter(t => t.k && t.s !== undefined), res = $("res");
+  if(!ok.length){ res.innerHTML = ""; return; }
+  if(!fixoTotal()){ res.innerHTML = `<p class="aviso">A app Vencimento ainda não tem os valores do recibo preenchidos: sem o vencimento fixo não há valores para comparar.</p>`; return; }
+  const R = simular(ok), cor = v => v < -0.004 ? "dn" : v > 0.004 ? "up" : "", v0 = v => v ? sinal(v) : "0,00 €";
+  const pts = R.pontos.filter(p => p.antes !== p.depois), dPts = pts.reduce((a, p) => a + p.depois - p.antes, 0);
+  let h = `<div class="resumo" style="margin-top:16px"><div><span class="num ${cor(R.total)}">${v0(R.total)}</span><small>no líquido, com a troca</small></div>
+    <div><span class="num ${cor(R.alim)}">${v0(R.alim)}</span><small>subsídio de alimentação (à parte)</small></div>
+    ${pts.length ? `<div><span class="num">${dPts > 0 ? "+" : "−"}${Math.abs(dPts)}</span><small>pontos de férias</small></div>` : ""}</div>`;
+  if(R.avisos.length) h += `<div class="aviso"><b>Atenção ao descanso.</b> ${R.avisos.map(esc).join(" ")}</div>`;
+  // dias trocados
+  h += `<div class="tabx" style="margin-top:16px"><h3>Dias trocados</h3><table><thead><tr><th>Dia</th><th>Antes</th><th>Depois</th><th class="r">Pontos</th></tr></thead><tbody>` +
+    R.lista.map((c, i) => { const a = R.d0[i], b = R.d1[i], m = +c.k.slice(5,7) - 1, d = +c.k.slice(8), dp = (b.ferias ? ptsDia(m, d) : 0) - (a.ferias ? ptsDia(m, d) : 0);
+      return `<tr><td>${d} ${MESES[m].slice(0,3).toLowerCase()}<small>${DOW[a.dow]}${a.f ? ", feriado" : ""}</small></td><td>${esc(nomeTurno(a.s))}</td><td>${esc(nomeTurno(b.s))}</td><td class="r">${dp ? (dp > 0 ? "+" : "−") + Math.abs(dp) : "0"}</td></tr>`; }).join("") + `</tbody></table>`;
+  // valor por recibo
+  const rr = R.rs.filter(x => [x.liq, x.alim, x.bruto, x.irs].some(v => Math.abs(v) >= 0.005));
+  const muda = x => [["transporte", x.tr], ["noturnas", x.not], ["feriados", x.fer], ["horas extra", x.extra]].filter(([, v]) => Math.abs(v) >= 0.005).map(([n, v]) => `${n} ${sinal(v)}`).join(", ");
+  h += `<h3 style="margin-top:18px">Valor por recibo</h3><table><thead><tr><th>Recibo</th><th class="r">Bruto</th><th class="r">Descontos</th><th class="r">Líquido</th><th class="r">Alim.</th></tr></thead><tbody>` +
+    rr.map(x => { const dsc = r2(x.ss + x.irs); return `<tr><td>${MESES[x.q.m].slice(0,3)} ${x.q.y}${muda(x) ? `<small>${muda(x)}</small>` : ""}</td><td class="r ${cor(x.bruto)}">${v0(x.bruto)}</td><td class="r ${cor(-dsc)}">${v0(-dsc)}</td><td class="r ${cor(x.liq)}">${v0(x.liq)}</td><td class="r ${cor(x.alim)}">${v0(x.alim)}</td></tr>`; }).join("") +
+    `<tr class="sum"><td>Total</td><td class="r">${v0(r2(rr.reduce((a, x) => a + x.bruto, 0)))}</td><td class="r">${v0(-r2(rr.reduce((a, x) => a + x.ss + x.irs, 0)))}</td><td class="r ${cor(R.total)}">${v0(R.total)}</td><td class="r ${cor(R.alim)}">${v0(R.alim)}</td></tr></tbody></table>` +
+    `<p class="note">Descontos: Segurança Social e IRS (um valor positivo quer dizer que descontam menos). Alim.: subsídio de alimentação, à parte do líquido.</p></div>`;
+  const N = notas(R);
+  if(N.length) h += `<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--co);font-weight:600">Ver a explicação detalhada</summary><ul class="notas">${N.map(n => `<li>${n}</li>`).join("")}</ul></details>`;
+  h += `<p class="note">Simulação apenas: a escala na app Vencimento não muda. Usa os valores do recibo e a escala lidos às ${new Date(lidoEm).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"})}.</p>`;
+  res.innerHTML = h;
+}
+$("rows").addEventListener("change", e => {
+  const tk = e.target.dataset.tk, ts = e.target.dataset.ts;
+  if(tk !== undefined){ troca[+tk] = {k: /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) ? e.target.value : "", s: undefined}; }
+  if(ts !== undefined) troca[+ts].s = e.target.value;
+  guardaTroca(); render();
+});
+$("rows").addEventListener("click", e => { const x = e.target.closest("[data-tx]"); if(!x) return; troca.splice(+x.dataset.tx, 1); guardaTroca(); render(); });
+$("add").onclick = () => { troca.push({k: "", s: undefined}); guardaTroca(); renderTroca(); const ins = document.querySelectorAll("#rows input[type=date]"); ins[ins.length - 1]?.focus(); };
+$("clear").onclick = () => { troca = []; guardaTroca(); render(); };
+
+function render(){
+  if(!state) return;
+  $("yLab").textContent = ano;
+  const P = pontosAno(ano);
+  
+  let liq = 0; for(let m = 0; m < 12; m++) liq += payment(ano, m).liquido;
+  liqAno = fixoTotal() ? Math.round(liq).toLocaleString("pt-PT") + " €" : "";
+  $("st").textContent = "Lido da app Vencimento às " + new Date(lidoEm).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
+  renderResumo(); renderTroca(); renderCal(); renderPontos();
+}
+
+if(codigo) carregar(codigo, true); else mostrarLigar();
+}
+</script>
+</body>
+</html>
