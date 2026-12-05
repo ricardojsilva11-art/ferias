@@ -919,6 +919,11 @@ function ptsPeriodo(p){
   return {...r, pts};
 }
 const fmtD = k => `${k.slice(8)}-${k.slice(5,7)}-${k.slice(0,4)}`;
+// dias do plano que não foram gozados: passam para o ano seguinte e contam 12 pontos cada (alínea i), no ano de origem
+function diasTransitados(){
+  const nP = (pg.plano[ano] || []).reduce((a, x) => a + x.n, 0), nG = (pg.gozo[ano] || []).reduce((a, x) => a + x.n, 0);
+  return Math.max(0, nP - nG);
+}
 function tabelaPG(tipo){
   const l = (pg[tipo][ano] || []).slice().sort((a, b) => a.i < b.i ? -1 : 1);
   const titulo = tipo === "plano" ? "Plano de férias" : "Férias gozadas";
@@ -929,7 +934,10 @@ function tabelaPG(tipo){
     tn += p.n; tp += r.pts; adiv = adiv || r.adivinhou;
     const idx = pg[tipo][ano].indexOf(p);
     return `<tr><td>${fmtD(p.i)}${ef ? "<small>fora do plano</small>" : ""}</td><td>${fmtD(p.f)}</td><td class="r">${num(p.n)}</td><td class="r">${num(r.pts)}${r.adivinhou && p.n ? "*" : ""}${ef ? "<small>12/dia</small>" : ""}</td><td class="r"><button type="button" data-pgdel="${tipo}:${idx}" aria-label="Apagar período" title="Apagar" style="min-height:32px;width:32px;padding:0">×</button></td></tr>`; }).join("");
-  return `<div class="tabx"><h3>${titulo} ${ano}</h3><table><thead><tr><th>Início</th><th>Fim</th><th class="r">Dias</th><th class="r">Pontos</th><th></th></tr></thead><tbody>${rows}<tr class="sum"><td colspan="2">Total</td><td class="r">${num(tn)}</td><td class="r">${num(tp)}</td><td></td></tr></tbody></table>${temFora ? `<p class="note">Períodos fora do plano contam a pontuação máxima: 12 pontos por dia.</p>` : ""}${adiv ? `<p class="note">* Dias escolhidos pela escala (dias de serviço do período), porque não estão marcados como férias: confirme os pontos.</p>` : ""}</div>`;
+  const tr = tipo === "gozo" ? diasTransitados() : 0;
+  const linhaTr = tr ? `<tr><td colspan="2">Passam para ${ano + 1}<small>dias do plano não gozados · 12/dia</small></td><td class="r">${num(tr)}</td><td class="r">${num(tr * 12)}</td><td></td></tr>` : "";
+  tp += tr * 12;
+  return `<div class="tabx"><h3>${titulo} ${ano}</h3><table><thead><tr><th>Início</th><th>Fim</th><th class="r">Dias</th><th class="r">Pontos</th><th></th></tr></thead><tbody>${rows}${linhaTr}<tr class="sum"><td colspan="2">Total</td><td class="r">${num(tn)}</td><td class="r">${num(tp)}</td><td></td></tr></tbody></table>${temFora ? `<p class="note">Períodos fora do plano contam a pontuação máxima: 12 pontos por dia.</p>` : ""}${adiv ? `<p class="note">* Dias escolhidos pela escala (dias de serviço do período), porque não estão marcados como férias: confirme os pontos.</p>` : ""}</div>`;
 }
 // junta em blocos os períodos do plano e do gozado que se tocam (até 7 dias de distância)
 function blocosPG(){
@@ -958,9 +966,10 @@ function comparaPG(){
     const fm = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`;
     return `<tr><td>${fm(b.i)} – ${fm(b.f)}<small>${!alterado ? "sem alteração" : !go.length ? "não gozado" : !pl.length ? "fora do plano" : "alterado"}</small></td><td class="r">${num(sP)}</td><td class="r">${num(sG)}</td><td class="r"><b>${num(conta)}</b></td></tr>`;
   }).join("");
-  const falta = nP - nG;
-  return `<table><thead><tr><th>Período</th><th class="r">Plano</th><th class="r">Gozado</th><th class="r">Conta</th></tr></thead><tbody>${rows}<tr class="sum"><td>Total (${num(nP)} d plano, ${num(nG)} d gozados)</td><td class="r">${num(tP)}</td><td class="r">${num(tG)}</td><td class="r">${num(tC)}</td></tr></tbody></table>` +
-    (falta > 0 ? `<p class="note">Faltam gozar ${num(falta)} ${falta === 1 ? "dia" : "dias"} do plano. Se passarem para o ano seguinte por sua responsabilidade, cada um conta 12 pontos (alínea i): mais ${num(falta * 12)} pontos.</p>` : "") +
+  const falta = Math.max(0, nP - nG); tC += falta * 12;
+  const linhaTr = falta ? `<tr><td>Passam para ${ano + 1}<small>${num(falta)} ${falta === 1 ? "dia" : "dias"} do plano não gozados · 12/dia (alínea i)</small></td><td class="r"></td><td class="r"></td><td class="r"><b>${num(falta * 12)}</b></td></tr>` : "";
+  return `<table><thead><tr><th>Período</th><th class="r">Plano</th><th class="r">Gozado</th><th class="r">Conta</th></tr></thead><tbody>${rows}${linhaTr}<tr class="sum"><td>Total (${num(nP)} d plano, ${num(nG)} d gozados)</td><td class="r">${num(tP)}</td><td class="r">${num(tG)}</td><td class="r">${num(tC)}</td></tr></tbody></table>` +
+    (falta > 0 ? `<p class="note">Os ${num(falta)} ${falta === 1 ? "dia" : "dias"} do plano que não foram gozados passam para ${ano + 1} e contam em ${ano}, a 12 pontos cada (cláusula 52.ª, n.º 3, alínea i).</p>` : "") +
     `<p class="note">Nos períodos alterados conta a pontuação mais penalizante entre o plano e o gozado (cláusula 52.ª, n.º 3, alínea e: «pontuação de pior benefício»). Férias gozadas fora do plano contam a pontuação máxima: 12 pontos por dia.</p>`;
 }
 function renderPG(){
