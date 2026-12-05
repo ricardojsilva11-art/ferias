@@ -923,19 +923,28 @@ function tabelaPG(tipo){
   const l = (pg[tipo][ano] || []).slice().sort((a, b) => a.i < b.i ? -1 : 1);
   const titulo = tipo === "plano" ? "Plano de férias" : "Férias gozadas";
   if(!l.length) return `<h3 style="font:600 17px 'Space Grotesk';margin:0 0 6px">${titulo} ${ano}</h3><p class="empty">Sem períodos em ${ano}.</p>`;
-  let tn = 0, tp = 0, adiv = false;
-  const rows = l.map(p => { const r = ptsPeriodo(p); tn += p.n; tp += r.pts; adiv = adiv || r.adivinhou;
+  let tn = 0, tp = 0, adiv = false, temFora = false;
+  const fora = tipo === "gozo" ? foraDoPlano() : new Set();
+  const rows = l.map(p => { const r = ptsPeriodo(p), ef = fora.has(p); if(ef){ r.pts = p.n * 12; r.adivinhou = false; temFora = true; }
+    tn += p.n; tp += r.pts; adiv = adiv || r.adivinhou;
     const idx = pg[tipo][ano].indexOf(p);
-    return `<tr><td>${fmtD(p.i)}</td><td>${fmtD(p.f)}</td><td class="r">${num(p.n)}</td><td class="r">${num(r.pts)}${r.adivinhou && p.n ? "*" : ""}</td><td class="r"><button type="button" data-pgdel="${tipo}:${idx}" aria-label="Apagar período" title="Apagar" style="min-height:32px;width:32px;padding:0">×</button></td></tr>`; }).join("");
-  return `<div class="tabx"><h3>${titulo} ${ano}</h3><table><thead><tr><th>Início</th><th>Fim</th><th class="r">Dias</th><th class="r">Pontos</th><th></th></tr></thead><tbody>${rows}<tr class="sum"><td colspan="2">Total</td><td class="r">${num(tn)}</td><td class="r">${num(tp)}</td><td></td></tr></tbody></table>${adiv ? `<p class="note">* Dias escolhidos pela escala (dias de serviço do período), porque não estão marcados como férias: confirme os pontos.</p>` : ""}</div>`;
+    return `<tr><td>${fmtD(p.i)}${ef ? "<small>fora do plano</small>" : ""}</td><td>${fmtD(p.f)}</td><td class="r">${num(p.n)}</td><td class="r">${num(r.pts)}${r.adivinhou && p.n ? "*" : ""}${ef ? "<small>12/dia</small>" : ""}</td><td class="r"><button type="button" data-pgdel="${tipo}:${idx}" aria-label="Apagar período" title="Apagar" style="min-height:32px;width:32px;padding:0">×</button></td></tr>`; }).join("");
+  return `<div class="tabx"><h3>${titulo} ${ano}</h3><table><thead><tr><th>Início</th><th>Fim</th><th class="r">Dias</th><th class="r">Pontos</th><th></th></tr></thead><tbody>${rows}<tr class="sum"><td colspan="2">Total</td><td class="r">${num(tn)}</td><td class="r">${num(tp)}</td><td></td></tr></tbody></table>${temFora ? `<p class="note">Períodos fora do plano contam a pontuação máxima: 12 pontos por dia.</p>` : ""}${adiv ? `<p class="note">* Dias escolhidos pela escala (dias de serviço do período), porque não estão marcados como férias: confirme os pontos.</p>` : ""}</div>`;
 }
-function comparaPG(){
-  const P = (pg.plano[ano] || []).map(p => ({...p, t: "plano"})), G = (pg.gozo[ano] || []).map(p => ({...p, t: "gozo"}));
-  if(!P.length && !G.length) return `<p class="empty">Acrescente o plano e as férias gozadas de ${ano}.</p>`;
-  // junta em blocos os períodos do plano e do gozado que se tocam (até 7 dias de distância)
+// junta em blocos os períodos do plano e do gozado que se tocam (até 7 dias de distância)
+function blocosPG(){
+  const P = (pg.plano[ano] || []).map(p => ({...p, t: "plano", o: p})), G = (pg.gozo[ano] || []).map(p => ({...p, t: "gozo", o: p}));
   const todos = [...P, ...G].sort((a, b) => a.i < b.i ? -1 : 1), blocos = [];
   const mais7 = k => { const d = dataDe(k); d.setDate(d.getDate() + 7); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
   todos.forEach(p => { const b = blocos[blocos.length - 1]; if(b && p.i <= mais7(b.f)){ b.l.push(p); if(p.f > b.f) b.f = p.f; } else blocos.push({i: p.i, f: p.f, l: [p]}); });
+  return blocos;
+}
+// férias gozadas fora do plano: cada dia conta a pontuação máxima (12)
+function foraDoPlano(){ const s = new Set(); blocosPG().forEach(b => { if(!b.l.some(x => x.t === "plano")) b.l.forEach(x => s.add(x.o)); }); return s; }
+function comparaPG(){
+  const P = pg.plano[ano] || [], G = pg.gozo[ano] || [];
+  if(!P.length && !G.length) return `<p class="empty">Acrescente o plano e as férias gozadas de ${ano}.</p>`;
+  const blocos = blocosPG();
   let tP = 0, tG = 0, tC = 0, nP = 0, nG = 0;
   const rows = blocos.map(b => {
     const pl = b.l.filter(x => x.t === "plano"), go = b.l.filter(x => x.t === "gozo");
@@ -943,7 +952,8 @@ function comparaPG(){
     const sP = pl.reduce((a, x) => a + ptsPeriodo(x).pts, 0), sG = go.reduce((a, x) => a + ptsPeriodo(x).pts, 0);
     const n1 = pl.reduce((a, x) => a + x.n, 0), n2 = go.reduce((a, x) => a + x.n, 0);
     const alterado = dP.join() !== dG.join() || n1 !== n2;
-    const conta = !alterado ? sG : Math.max(sP, sG);   // alteração: conta o mais penalizante entre o plano e o gozado
+    // fora do plano: pontuação máxima (12 por dia); alteração: o mais penalizante entre o plano e o gozado
+    const conta = !pl.length ? n2 * 12 : !alterado ? sG : Math.max(sP, sG);
     tP += sP; tG += sG; tC += conta; nP += n1; nG += n2;
     const fm = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`;
     return `<tr><td>${fm(b.i)} – ${fm(b.f)}<small>${!alterado ? "sem alteração" : !go.length ? "não gozado" : !pl.length ? "fora do plano" : "alterado"}</small></td><td class="r">${num(sP)}</td><td class="r">${num(sG)}</td><td class="r"><b>${num(conta)}</b></td></tr>`;
@@ -951,7 +961,7 @@ function comparaPG(){
   const falta = nP - nG;
   return `<table><thead><tr><th>Período</th><th class="r">Plano</th><th class="r">Gozado</th><th class="r">Conta</th></tr></thead><tbody>${rows}<tr class="sum"><td>Total (${num(nP)} d plano, ${num(nG)} d gozados)</td><td class="r">${num(tP)}</td><td class="r">${num(tG)}</td><td class="r">${num(tC)}</td></tr></tbody></table>` +
     (falta > 0 ? `<p class="note">Faltam gozar ${num(falta)} ${falta === 1 ? "dia" : "dias"} do plano. Se passarem para o ano seguinte por sua responsabilidade, cada um conta 12 pontos (alínea i): mais ${num(falta * 12)} pontos.</p>` : "") +
-    `<p class="note">Nos períodos alterados conta a pontuação mais penalizante entre o plano e o gozado (cláusula 52.ª, n.º 3, alínea e: «pontuação de pior benefício»).</p>`;
+    `<p class="note">Nos períodos alterados conta a pontuação mais penalizante entre o plano e o gozado (cláusula 52.ª, n.º 3, alínea e: «pontuação de pior benefício»). Férias gozadas fora do plano contam a pontuação máxima: 12 pontos por dia.</p>`;
 }
 function renderPG(){
   $("tPlano").innerHTML = tabelaPG("plano"); $("tGozo").innerHTML = tabelaPG("gozo"); $("tComp").innerHTML = comparaPG();
