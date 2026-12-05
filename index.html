@@ -191,6 +191,24 @@ tr.sum td{font-weight:700}
     <p class="note">«Só dias de serviço» marca apenas os dias em que, pela escala, estaria a trabalhar: são esses que contam como dias úteis de férias (cláusula 52.ª, n.º 7). <span id="estadoF"></span></p>
   </div>
 </div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Plano e férias gozadas</h2>
+  <p class="lead">Escreva o plano de férias aprovado e as férias que realmente gozou (como na lista da TAP). A app vê na escala que dias contam, calcula os pontos de cada período e aplica a regra das alterações (cláusula 52.ª, n.º 3, alínea e).</p>
+  <div class="cols">
+    <div class="card"><div id="tPlano"></div>
+      <form class="addf" data-pg="plano"><label>Data início<input type="date" name="i" required></label><label>Data fim<input type="date" name="f" required></label><label>N.º de dias<input type="number" name="n" min="0" max="60" step="0.5" required></label><button class="pri" type="submit">Acrescentar ao plano</button></form>
+    </div>
+    <div class="card"><div id="tGozo"></div>
+      <form class="addf" data-pg="gozo"><label>Data início<input type="date" name="i" required></label><label>Data fim<input type="date" name="f" required></label><label>N.º de dias<input type="number" name="n" min="0" max="60" step="0.5" required></label><button class="pri" type="submit">Acrescentar às gozadas</button></form>
+    </div>
+  </div>
+  <div class="card" style="margin-top:24px">
+    <h3 style="font:600 17px 'Space Grotesk';margin:0 0 8px">Pontos que contam</h3>
+    <div class="seg" id="regra" role="group" aria-label="Regra das alterações"><button type="button" data-r="max">A mais penalizante (plano ou gozado)</button><button type="button" data-r="12">Dias alterados a 12 pontos</button></div>
+    <div id="tComp" class="tabx"></div>
+  </div>
+</div></section>
 </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -629,6 +647,22 @@ let state = null;
 {
 const SYNC_KEY = "ferias-trocas-codigo", TROCA_KEY = "ferias-trocas-lista", PLAN_KEY = "ferias-trocas-plano";
 let ultPers = [], abertos = new Set(), liqAno = "";
+const PG_KEY = "ferias-trocas-plano-gozo";
+// Plano e férias gozadas por ano: {plano:{ano:[{i,f,n}]}, gozo:{...}, regra:"max"|"12"}
+const SEMENTE = {plano: {2026: [{i:"2026-01-26",f:"2026-02-01",n:5},{i:"2026-02-10",f:"2026-02-13",n:4},{i:"2026-06-30",f:"2026-07-12",n:10},{i:"2026-09-13",f:"2026-09-18",n:4},{i:"2026-11-15",f:"2026-11-17",n:3}]},
+  gozo: {2026: [{i:"2026-01-25",f:"2026-01-25",n:1},{i:"2026-01-29",f:"2026-02-01",n:4},{i:"2026-02-10",f:"2026-02-13",n:4},{i:"2026-07-01",f:"2026-07-12",n:9},{i:"2026-09-13",f:"2026-09-13",n:0},{i:"2026-09-16",f:"2026-09-18",n:2},{i:"2026-11-15",f:"2026-11-15",n:1},{i:"2026-11-17",f:"2026-11-21",n:3}]}, regra: "max"};
+function limpaPG(o){
+  const r = {plano: {}, gozo: {}, regra: o && o.regra === "12" ? "12" : "max"};
+  for(const t of ["plano", "gozo"]) if(o && o[t] && typeof o[t] === "object") for(const [y, l] of Object.entries(o[t])){
+    if(!/^\d{4}$/.test(y) || !Array.isArray(l)) continue;
+    r[t][y] = l.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.i) && /^\d{4}-\d{2}-\d{2}$/.test(x.f)).slice(0, 40).map(x => ({i: x.i, f: x.f, n: Math.max(0, Math.min(60, Math.round(+x.n * 2) / 2 || 0))}));
+  }
+  return r;
+}
+let pg = null;
+try{ const v = localStorage.getItem(PG_KEY); pg = v ? limpaPG(JSON.parse(v)) : null; }catch(e){}
+if(!pg) pg = limpaPG(SEMENTE);
+let pgRemoto = false;
 let base = {}, plan = {}, modo = "ferias", planRemoto = false, planT = null, planBusy = false, planDirty = false;
 function limpaPlano(o){ const r = {}; if(o && typeof o === "object") for(const [k, v] of Object.entries(o)) if(/^\d{4}-\d{2}-\d{2}$/.test(k) && v === 1) r[k] = 1; return r; }
 try{ plan = limpaPlano(JSON.parse(localStorage.getItem(PLAN_KEY) || "{}")); }catch(e){}
@@ -647,20 +681,24 @@ async function lerPlano(cod){
     const j = await r.json(); if(!r.ok) throw 0;
     planRemoto = true;
     const remoto = limpaPlano(j.dias);
+    pgRemoto = j.versao >= 2;
+    if(pgRemoto && j.pg) pg = limpaPG(j.pg);
+    try{ localStorage.setItem(PG_KEY, JSON.stringify(pg)); }catch(e){}
     if(j.existe) plan = remoto; else if(Object.keys(plan).length) guardaPlano();   // primeira vez: envia o que já havia neste aparelho
+    if(pgRemoto && !j.pg) guardaPlano();
     try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); }catch(e){}
     estadoPlano("Guardadas e sincronizadas em todos os aparelhos.");
   }catch(e){ estadoPlano("Sem ligação ao servidor: guardadas neste aparelho."); }
 }
 function guardaPlano(){
-  try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); }catch(e){}
+  try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); localStorage.setItem(PG_KEY, JSON.stringify(pg)); }catch(e){}
   if(!planRemoto || !codigo) return;
   planDirty = true; clearTimeout(planT); planT = setTimeout(enviaPlano, 600);
 }
 async function enviaPlano(){
   if(planBusy || !planDirty) return; planBusy = true; planDirty = false; estadoPlano("A guardar…");
   try{
-    const r = await fetch("/api/ferias", {method: "PUT", headers: {"X-Sync-Code": codigo, "Content-Type": "application/json"}, body: JSON.stringify({dias: plan})});
+    const r = await fetch("/api/ferias", {method: "PUT", headers: {"X-Sync-Code": codigo, "Content-Type": "application/json"}, body: JSON.stringify({dias: plan, pg})});
     if(!r.ok) throw 0; estadoPlano("Guardadas e sincronizadas em todos os aparelhos.");
   }catch(e){ planDirty = true; estadoPlano("Não foi possível guardar no servidor; ficou neste aparelho e volta a tentar."); }
   planBusy = false; if(planDirty) planT = setTimeout(enviaPlano, 4000);
@@ -867,6 +905,72 @@ function renderResumo(){
   $("modoHint").textContent = modo === "ferias" ? "Toque num dia para marcar ou desmarcar férias. Por baixo de cada dia de férias aparecem os seus pontos." : "Toque nos dias que quer trocar; depois escolha o turno novo de cada um no simulador, mais abaixo.";
 }
 
+/* ---------- plano e férias gozadas ---------- */
+// dias que contam num período: primeiro os dias de férias da escala, depois os dias de serviço, até ao n.º de dias
+function diasDoPeriodo(p){
+  const fer = [], serv = [], resto = [];
+  percorre(p.i, p.f, (k, d) => { const i = dayInfo(d.getFullYear(), d.getMonth(), d.getDate()); (i.ferias ? fer : i.work ? serv : resto).push(k); });
+  const n = Math.floor(p.n), esc = [...fer, ...serv, ...resto].slice(0, n).sort();
+  return {dias: esc, meio: p.n - n, adivinhou: fer.length < n};
+}
+function ptsDe(k){ return ptsDia(+k.slice(5,7) - 1, +k.slice(8)); }
+function ptsPeriodo(p){
+  const r = diasDoPeriodo(p); let pts = r.dias.reduce((a, k) => a + ptsDe(k), 0);
+  if(r.meio) pts += r.meio * ptsDe(r.dias[r.dias.length - 1] || p.i);
+  return {...r, pts};
+}
+const fmtD = k => `${k.slice(8)}-${k.slice(5,7)}-${k.slice(0,4)}`;
+function tabelaPG(tipo){
+  const l = (pg[tipo][ano] || []).slice().sort((a, b) => a.i < b.i ? -1 : 1);
+  const titulo = tipo === "plano" ? "Plano de férias" : "Férias gozadas";
+  if(!l.length) return `<h3 style="font:600 17px 'Space Grotesk';margin:0 0 6px">${titulo} ${ano}</h3><p class="empty">Sem períodos em ${ano}.</p>`;
+  let tn = 0, tp = 0, adiv = false;
+  const rows = l.map(p => { const r = ptsPeriodo(p); tn += p.n; tp += r.pts; adiv = adiv || r.adivinhou;
+    const idx = pg[tipo][ano].indexOf(p);
+    return `<tr><td>${fmtD(p.i)}</td><td>${fmtD(p.f)}</td><td class="r">${num(p.n)}</td><td class="r">${num(r.pts)}${r.adivinhou && p.n ? "*" : ""}</td><td class="r"><button type="button" data-pgdel="${tipo}:${idx}" aria-label="Apagar período" title="Apagar" style="min-height:32px;width:32px;padding:0">×</button></td></tr>`; }).join("");
+  return `<div class="tabx"><h3>${titulo} ${ano}</h3><table><thead><tr><th>Início</th><th>Fim</th><th class="r">Dias</th><th class="r">Pontos</th><th></th></tr></thead><tbody>${rows}<tr class="sum"><td colspan="2">Total</td><td class="r">${num(tn)}</td><td class="r">${num(tp)}</td><td></td></tr></tbody></table>${adiv ? `<p class="note">* Dias escolhidos pela escala (dias de serviço do período), porque não estão marcados como férias: confirme os pontos.</p>` : ""}</div>`;
+}
+function comparaPG(){
+  const P = (pg.plano[ano] || []).map(p => ({...p, t: "plano"})), G = (pg.gozo[ano] || []).map(p => ({...p, t: "gozo"}));
+  if(!P.length && !G.length) return `<p class="empty">Acrescente o plano e as férias gozadas de ${ano}.</p>`;
+  // junta em blocos os períodos do plano e do gozado que se tocam (até 7 dias de distância)
+  const todos = [...P, ...G].sort((a, b) => a.i < b.i ? -1 : 1), blocos = [];
+  const mais7 = k => { const d = dataDe(k); d.setDate(d.getDate() + 7); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
+  todos.forEach(p => { const b = blocos[blocos.length - 1]; if(b && p.i <= mais7(b.f)){ b.l.push(p); if(p.f > b.f) b.f = p.f; } else blocos.push({i: p.i, f: p.f, l: [p]}); });
+  let tP = 0, tG = 0, tC = 0, nP = 0, nG = 0;
+  const rows = blocos.map(b => {
+    const pl = b.l.filter(x => x.t === "plano"), go = b.l.filter(x => x.t === "gozo");
+    const dP = pl.flatMap(x => diasDoPeriodo(x).dias), dG = go.flatMap(x => diasDoPeriodo(x).dias);
+    const sP = pl.reduce((a, x) => a + ptsPeriodo(x).pts, 0), sG = go.reduce((a, x) => a + ptsPeriodo(x).pts, 0);
+    const n1 = pl.reduce((a, x) => a + x.n, 0), n2 = go.reduce((a, x) => a + x.n, 0);
+    const alterado = dP.join() !== dG.join() || n1 !== n2;
+    const conta = !alterado ? sG : pg.regra === "12" ? n2 * 12 : Math.max(sP, sG);
+    tP += sP; tG += sG; tC += conta; nP += n1; nG += n2;
+    const fm = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`;
+    return `<tr><td>${fm(b.i)} – ${fm(b.f)}<small>${!alterado ? "sem alteração" : !go.length ? "não gozado" : !pl.length ? "fora do plano" : "alterado"}</small></td><td class="r">${num(sP)}</td><td class="r">${num(sG)}</td><td class="r"><b>${num(conta)}</b></td></tr>`;
+  }).join("");
+  const falta = nP - nG;
+  return `<table><thead><tr><th>Período</th><th class="r">Plano</th><th class="r">Gozado</th><th class="r">Conta</th></tr></thead><tbody>${rows}<tr class="sum"><td>Total (${num(nP)} d plano, ${num(nG)} d gozados)</td><td class="r">${num(tP)}</td><td class="r">${num(tG)}</td><td class="r">${num(tC)}</td></tr></tbody></table>` +
+    (falta > 0 ? `<p class="note">Faltam gozar ${num(falta)} ${falta === 1 ? "dia" : "dias"} do plano. Se passarem para o ano seguinte por sua responsabilidade, cada um conta 12 pontos (alínea i): mais ${num(falta * 12)} pontos.</p>` : "") +
+    `<p class="note">${pg.regra === "12" ? "Regra escolhida: nos períodos alterados, cada dia gozado conta 12 pontos (a maior pontuação, como na alínea i)." : "Regra escolhida: nos períodos alterados conta a pontuação mais penalizante entre o plano e o gozado."} O acordo fala em «pontuação de pior benefício» (alínea e) sem dizer qual das duas leituras se aplica; confirme com os Recursos Humanos ou a Comissão Paritária (alínea h).</p>`;
+}
+function renderPG(){
+  $("tPlano").innerHTML = tabelaPG("plano"); $("tGozo").innerHTML = tabelaPG("gozo"); $("tComp").innerHTML = comparaPG();
+  for(const b of $("regra").children) b.setAttribute("aria-pressed", String(b.dataset.r === pg.regra));
+}
+document.querySelectorAll("form[data-pg]").forEach(f => f.addEventListener("submit", e => {
+  e.preventDefault(); const t = f.dataset.pg, i = f.i.value, fi = f.f.value, n = +f.n.value;
+  if(!okData(i) || !okData(fi)) return;
+  const [a, b] = i <= fi ? [i, fi] : [fi, i], y = a.slice(0, 4);
+  (pg[t][y] = pg[t][y] || []).push({i: a, f: b, n: Math.max(0, Math.round(n * 2) / 2)});
+  ano = +y; f.reset(); guardaPlano(); render(); toast("Período acrescentado.");
+}));
+document.addEventListener("click", e => {
+  const x = e.target.closest("[data-pgdel]"); if(!x) return;
+  const [t, idx] = x.dataset.pgdel.split(":"); (pg[t][ano] || []).splice(+idx, 1); guardaPlano(); render(); toast("Período apagado.");
+});
+$("regra").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; pg.regra = b.dataset.r; guardaPlano(); render(); });
+
 /* ---------- pontos ---------- */
 function renderPontos(){
   const runs = [];
@@ -1057,7 +1161,7 @@ function render(){
   let liq = 0; for(let m = 0; m < 12; m++) liq += payment(ano, m).liquido;
   liqAno = fixoTotal() ? Math.round(liq).toLocaleString("pt-PT") + " €" : "";
   $("st").textContent = "Lido da app Vencimento às " + new Date(lidoEm).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
-  renderResumo(); renderTroca(); renderCal(); renderPontos();
+  renderResumo(); renderTroca(); renderCal(); renderPontos(); renderPG();
 }
 
 if(codigo) carregar(codigo, true); else mostrarLigar();

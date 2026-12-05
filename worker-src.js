@@ -58,9 +58,9 @@ async function feriasApi(request, env) {
   const id = await hashHex("ferias:" + code);
   if (request.method === "GET") {
     const v = await env.FERIAS.get(id);
-    let dias = {};
-    try { dias = v ? JSON.parse(v).dias || {} : {}; } catch (e) {}
-    return json({ dias, existe: !!v });
+    let o = {};
+    try { o = v ? JSON.parse(v) : {}; } catch (e) {}
+    return json({ dias: o.dias || {}, pg: o.pg || null, existe: !!v, versao: 2 });
   }
   if (request.method === "PUT") {
     // só aceita gravar com um código que tenha dados na app Vencimento
@@ -72,7 +72,20 @@ async function feriasApi(request, env) {
     const dias = {};
     if (body && body.dias && typeof body.dias === "object")
       for (const [k, v] of Object.entries(body.dias)) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && v === 1) dias[k] = 1;
-    await env.FERIAS.put(id, JSON.stringify({ dias, atualizado: Date.now() }));
+    // plano e férias gozadas: {plano:{ano:[{i,f,n}]}, gozo:{...}, regra}
+    let pg = null;
+    if (body && body.pg && typeof body.pg === "object") {
+      pg = { plano: {}, gozo: {}, regra: body.pg.regra === "12" ? "12" : "max" };
+      for (const t of ["plano", "gozo"]) {
+        const src = body.pg[t]; if (!src || typeof src !== "object") continue;
+        for (const [y, l] of Object.entries(src)) {
+          if (!/^\d{4}$/.test(y) || !Array.isArray(l)) continue;
+          pg[t][y] = l.slice(0, 40).filter((x) => x && /^\d{4}-\d{2}-\d{2}$/.test(x.i) && /^\d{4}-\d{2}-\d{2}$/.test(x.f))
+            .map((x) => ({ i: x.i, f: x.f, n: Math.max(0, Math.min(60, Math.round(+x.n * 2) / 2 || 0)) }));
+        }
+      }
+    }
+    await env.FERIAS.put(id, JSON.stringify({ dias, pg, atualizado: Date.now() }));
     return json({ ok: true, dias: Object.keys(dias).length });
   }
   return json({ erro: "Método não permitido." }, 405);
