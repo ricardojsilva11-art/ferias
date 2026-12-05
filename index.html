@@ -428,12 +428,32 @@ function feriasAno(y){
   for(let m=0; m<12; m++) for(let d=1, t=daysIn(y,m); d<=t; d++) if(dayInfo(y,m,d).ferias) n++;
   return n;
 }
+/* Horas noturnas por dia do calendário: a noite conta, no dia em que começa, só as horas até à meia-noite
+   (Operational Control: 23:00–24:00 = 1 h); o resto (00:00–07:00, menos 30 min de refeição = 6,5 h) conta no dia seguinte.
+   Assim, a última noite de um mês dá 1 h a esse mês e 6,5 h ao mês seguinte. Horas escritas à mão ficam no próprio dia. */
+function horasAteMeiaNoite(){
+  const a = areaAtual(), h = a && a.hor && a.hor.N;
+  if(!h) return 1;
+  const [hh, mm] = h.split("–")[0].split(":").map(Number), ini = hh * 60 + mm;
+  return ini < 12 * 60 ? 0 : Math.max(0, (1440 - Math.max(ini, 20 * 60)) / 60);
+}
+function partesNoite(i){
+  if(!i.work || !i.h) return {antes: 0, depois: 0};
+  if(i.s !== "N" || i.hOv) return {antes: i.h, depois: 0};
+  const antes = Math.min(i.h, horasAteMeiaNoite());
+  return {antes, depois: r2(i.h - antes)};
+}
+function horasDoDia(y, m, d, info){
+  const i = info || dayInfo(y, m, d), p = new Date(Date.UTC(y, m, d - 1));
+  return r2(partesNoite(i).antes + partesNoite(dayInfo(p.getUTCFullYear(), p.getUTCMonth(), p.getUTCDate())).depois);
+}
 function monthData(y,m){
   const n = daysIn(y,m), corte = corteTransporte(y,m), corteF = state.cfg.diaCorteFeriados ?? corte, days = [];
   const o = {days, horas:0, trab:0, trA:0, trB:0, ferA:0, ferB:0, ferias:0, last:n, heA:0, heB:0, heHA:0, heHB:0, ofMin:0, ofVal:0};
   const vh = valorHora(fixoTotal());
   for(let d=1; d<=n; d++){
-    const i = dayInfo(y,m,d); days.push(i);
+    const i = dayInfo(y,m,d); i.hc = horasDoDia(y, m, d, i); days.push(i);
+    o.horas += i.hc;   // horas noturnas que caem neste dia do calendário (inclui o fim da noite do dia anterior)
     if(i.ferias) o.ferias++;
     if(i.of) o.ofMin += i.of;   // observação de voo (O.F.): paga no mês seguinte, ao minuto
     if(i.he){
@@ -441,7 +461,7 @@ function monthData(y,m){
       if(d <= corteF){ o.heA += v; o.heHA += i.he; } else { o.heB += v; o.heHB += i.he; }
     }
     if(!i.work) continue;
-    o.trab++; o.horas += i.h;
+    o.trab++;
     if(i.t) d <= corte ? o.trA++ : o.trB++;
     if(i.f) d <= corteF ? o.ferA++ : o.ferB++;
   }
