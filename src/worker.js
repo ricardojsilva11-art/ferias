@@ -109,12 +109,61 @@ async function feriasApi(request, env) {
   return json({ erro: "Método não permitido." }, 405);
 }
 
+/* Calendário por subscrição (Google Calendar, iPhone, Outlook).
+   A página gera o .ics com o motor de cálculo e envia-o para aqui; o Worker guarda-o no KV sob um
+   identificador aleatório e serve-o em /cal/<id>.ics. O link não contém o código de sincronização
+   e pode ser revogado (DELETE), ficando o antigo sem efeito.
+   Chaves no KV: "calref:" + hash do código -> id;  "cal:" + id -> {ics, atualizado}. */
+const CAL_ID_RE = /^[a-f0-9]{40}$/;
+const CAL_MAX = 1500000;
+function novoIdCal() { return [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, "0")).join(""); }
+async function calApi(request, env) {
+  const code = codigoDoPedido(request);
+  if (!code) return json({ erro: "Código inválido." }, 400);
+  if (!env.FERIAS) return json({ erro: "Falta a ligação FERIAS (KV) no Worker." }, 503);
+  const ref = "calref:" + (await hashHex("calendario:" + code));
+  const base = new URL(request.url).origin;
+  const link = (id) => base + "/cal/" + id + ".ics";
+  const id = await env.FERIAS.get(ref);
+  if (request.method === "GET") {
+    if (!id) return json({ ativo: false });
+    const v = await env.FERIAS.get("cal:" + id, "json");
+    return json({ ativo: true, url: link(id), atualizado: v ? v.atualizado : null });
+  }
+  if (request.method === "DELETE") {
+    if (id) { await env.FERIAS.delete("cal:" + id); await env.FERIAS.delete(ref); }
+    return json({ ok: true });
+  }
+  if (request.method === "PUT") {
+    if (!(await codigoExiste(code, env))) return json({ erro: "Código sem dados na app Vencimento." }, 403);
+    const ics = await request.text();
+    if (ics.length > CAL_MAX) return json({ erro: "Calendário demasiado grande." }, 413);
+    if (!ics.startsWith("BEGIN:VCALENDAR\r\n") || !ics.trimEnd().endsWith("END:VCALENDAR")) return json({ erro: "Calendário inválido." }, 400);
+    let usa = id;
+    if (!usa) { usa = novoIdCal(); await env.FERIAS.put(ref, usa); }
+    const atualizado = Date.now();
+    await env.FERIAS.put("cal:" + usa, JSON.stringify({ ics, atualizado }));
+    return json({ ok: true, url: link(usa), atualizado });
+  }
+  return json({ erro: "Método não permitido." }, 405);
+}
+async function calServir(id, env) {
+  const v = CAL_ID_RE.test(id) && env.FERIAS ? await env.FERIAS.get("cal:" + id, "json") : null;
+  if (!v) return new Response("Calendário não encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", ...SECURITY } });
+  return new Response(v.ics, { headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": 'inline; filename="turnos-e-ferias.ics"', "Cache-Control": "public, max-age=900", ...SECURITY } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/ferias") {
       try { return await feriasApi(request, env); } catch (e) { return json({ erro: "Erro no servidor." }, 500); }
     }
+    if (url.pathname === "/api/cal") {
+      try { return await calApi(request, env); } catch (e) { return json({ erro: "Erro no servidor." }, 500); }
+    }
+    const cal = url.pathname.match(/^\/cal\/([a-f0-9]{40})\.ics$/);
+    if (cal && (request.method === "GET" || request.method === "HEAD")) return await calServir(cal[1], env);
     if (url.pathname === "/api/venc") {
       try {
         if (request.method !== "GET") return json({ erro: "Método não permitido." }, 405);
