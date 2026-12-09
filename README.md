@@ -3,7 +3,7 @@
 App pessoal que lê a escala e os valores da app Vencimento (só leitura) para:
 - marcar férias e ver os pontos (AE SITAVA/TAP, cláusula 52.ª) e o custo no líquido por período;
 - simular trocas de turno e ver o efeito em cada recibo.
-- exportar as férias e os turnos para o calendário (ficheiros `.ics`);
+- exportar as férias e os turnos para o calendário (ficheiros `.ics`) ou subscrevê-los por link no Google Calendar / iPhone, com atualização automática;
 - ver lembretes no topo: dias de férias por marcar, períodos do plano que já passaram sem estarem nas férias gozadas e as próximas férias.
 
 Publicada em https://ferias.ricardo-j-silva11.workers.dev/ (Worker `ferias` no Cloudflare).
@@ -37,6 +37,13 @@ npm run deploy
 ```
 
 Para experimentar localmente: `npm run dev`.
+
+## Calendário por subscrição
+
+A página gera o `.ics` (turnos e férias do ano anterior, do atual e do seguinte) e envia-o para `PUT /api/cal`.
+O Worker guarda-o no KV sob um identificador aleatório e serve-o em `/cal/<id>.ics`, que o Google Calendar
+relê algumas vezes por dia. A página volta a enviá-lo sempre que lê a app Vencimento ou mudam as férias,
+se o conteúdo mudou. O link não contém o código de sincronização e pode ser revogado (`DELETE /api/cal`).
 
 ## Segurança
 

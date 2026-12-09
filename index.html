@@ -101,6 +101,9 @@ h2{font-size:22px;margin:0 0 4px}
 .verd.pos .v{color:var(--pos)}.verd.neg .v{color:var(--neg)}
 .verd .lab{font-size:13px;color:var(--mut)}
 .verd .w{flex-basis:100%;font-weight:600}
+.calbox{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.calbox h3{font:600 17px 'Space Grotesk',Inter,sans-serif;margin:0}
+.calurl{display:flex;gap:8px;margin-top:10px}.calurl input{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--zone);font-size:14px}
+.calpassos{padding-left:20px}.calpassos li{margin:4px 0}
 .lemb{display:grid;gap:8px}.lemb p{margin:0}.lemb .aviso{margin:0}
 .lemb .info{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
 .aviso{background:var(--warn);border:1px solid var(--warnl);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
@@ -205,6 +208,20 @@ tr.sum td{font-weight:700}
     </form>
     <div class="tools" style="margin-top:10px"><button id="pApaga" type="button">Desmarcar um período</button><button id="pLimpa" type="button">Apagar as férias marcadas aqui neste ano</button></div>
     <div class="tools"><button id="icsFerias" type="button">Exportar férias para o calendário (.ics)</button><button id="icsTurnos" type="button">Exportar turnos do ano (.ics)</button></div>
+    <div class="calbox" id="calBox">
+      <h3>Calendário sempre atualizado (Google Calendar, iPhone)</h3>
+      <p class="note" style="margin-top:4px">Um link de calendário com os turnos e as férias do ano passado, deste e do próximo. Cola-o uma vez no Google Calendar e ele vai buscando as alterações sozinho. O link não contém o seu código; mostra só turnos e férias, sem valores.</p>
+      <div class="tools" id="calOff"><button id="calCriar" class="pri" type="button">Criar link de calendário</button></div>
+      <div id="calOn" hidden>
+        <div class="calurl"><input id="calUrl" readonly aria-label="Link do calendário"><button id="calCopiar" type="button">Copiar</button></div>
+        <ol class="note calpassos">
+          <li><b>Google Calendar:</b> no computador, abra calendar.google.com → «Outros calendários» <b>+</b> → «A partir do URL» → cole o link → «Adicionar calendário». Aparece também no telemóvel.</li>
+          <li><b>iPhone / Mac:</b> <a id="calWebcal" href="#">toque aqui para subscrever</a> no Calendário da Apple.</li>
+        </ol>
+        <p class="note" id="calEstado"></p>
+        <div class="tools"><button id="calNovo" type="button">Gerar novo link</button><button id="calParar" type="button">Desligar o link</button></div>
+      </div>
+    </div>
     <div id="perCusto" style="margin-top:20px"></div>
     <p class="note">«Só dias de serviço» marca apenas os dias em que, pela escala, estaria a trabalhar: são esses que contam como dias úteis de férias (cláusula 52.ª, n.º 7). <span id="estadoF"></span></p>
   </div>
@@ -727,6 +744,7 @@ async function lerPlano(cod){
 }
 function guardaPlano(){
   try{ localStorage.setItem(PLAN_KEY, JSON.stringify(plan)); localStorage.setItem(PG_KEY, JSON.stringify(pg)); }catch(e){}
+  calAgenda(3000);
   if(!planRemoto || !codigo) return;
   planDirty = true; clearTimeout(planT); planT = setTimeout(enviaPlano, 600);
 }
@@ -783,6 +801,7 @@ async function carregar(cod, silencioso){
     await lerPlano(cod); aplicaPlano();
     try{ localStorage.setItem(SYNC_KEY, cod); }catch(e){}
     mostrar(); if(!silencioso) toast("Dados da app Vencimento lidos.");
+    calLer();
     return true;
   }catch(e){
     if(!state){ mostrarLigar(e.message); }
@@ -800,7 +819,7 @@ $("fCode").addEventListener("submit", async e => {
   $("codeMsg").textContent = "A ligar…"; await carregar(c);
 });
 $("reload").onclick = () => codigo && carregar(codigo);
-$("logout").onclick = () => { try{ localStorage.removeItem(SYNC_KEY); localStorage.removeItem(PLAN_KEY); }catch(e){} plan = {}; codigo = null; state = null; mostrarLigar("Desligado neste aparelho."); };
+$("logout").onclick = () => { try{ localStorage.removeItem(SYNC_KEY); localStorage.removeItem(PLAN_KEY); localStorage.removeItem("ferias-cal-assin"); }catch(e){} calAssin = ""; calMostra(null); plan = {}; codigo = null; state = null; mostrarLigar("Desligado neste aparelho."); };
 $("prevY").onclick = () => { ano--; render(); };
 $("nextY").onclick = () => { ano++; render(); };
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && codigo && Date.now() - lidoEm > 60000) carregar(codigo, true); });
@@ -1225,13 +1244,24 @@ const icsData = k => k.replace(/-/g, "");
 const icsDia = (k, n) => { const d = dataDe(k); d.setDate(d.getDate() + n); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
 const icsTxt = s => String(s).replace(/[\;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
 const icsHora = (k, min) => { const dk = icsDia(k, Math.floor(min / 1440)), m = min % 1440; return `${icsData(dk)}T${pad(Math.floor(m / 60))}${pad(m % 60)}00`; };
-function icsFicheiro(eventos){
+function icsDobra(l){
+  const b = new TextEncoder().encode(l); if(b.length <= 75) return l;
+  const partes = []; let atual = "", n = 0, lim = 75;
+  for(const ch of l){ const c = new TextEncoder().encode(ch).length; if(n + c > lim){ partes.push(atual); atual = ""; n = 0; lim = 74; } atual += ch; n += c; }
+  partes.push(atual); return partes.join("\r\n ");
+}
+// Hora de Portugal continental, para os turnos ficarem à hora certa em qualquer calendário (inverno e verão)
+const ICS_TZ = ["BEGIN:VTIMEZONE", "TZID:Europe/Lisbon",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0000", "TZOFFSETTO:+0100", "TZNAME:WEST", "DTSTART:19700329T010000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0000", "TZNAME:WET", "DTSTART:19701025T020000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+  "END:VTIMEZONE"];
+function icsFicheiro(eventos, extra){
   const agora = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-  const linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ferias e trocas//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  const linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ferias e trocas//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...(extra || []), ...ICS_TZ];
   eventos.forEach(e => linhas.push("BEGIN:VEVENT", `UID:${e.uid}@ferias.ricardo-j-silva11.workers.dev`, `DTSTAMP:${agora}`, ...e.quando,
     `SUMMARY:${icsTxt(e.titulo)}`, ...(e.nota ? [`DESCRIPTION:${icsTxt(e.nota)}`] : []), "TRANSP:" + (e.livre ? "TRANSPARENT" : "OPAQUE"), "END:VEVENT"));
   linhas.push("END:VCALENDAR");
-  return linhas.join("\r\n") + "\r\n";
+  return linhas.map(icsDobra).join("\r\n") + "\r\n";
 }
 function descarrega(nome, txt){
   const url = URL.createObjectURL(new Blob([txt], {type: "text/calendar;charset=utf-8"}));
@@ -1248,27 +1278,82 @@ function periodosFerias(y){
   });
   return runs;
 }
+const eventosFerias = y => periodosFerias(y).map(r => ({uid: `ferias-${icsData(r.ini)}`, titulo: "Férias",
+  quando: [`DTSTART;VALUE=DATE:${icsData(r.ini)}`, `DTEND;VALUE=DATE:${icsData(icsDia(r.fim, 1))}`],
+  nota: `${r.dias} ${r.dias === 1 ? "dia" : "dias"} de férias, ${r.pts} pontos.`}));
+function eventosTurnos(y){
+  const ev = [];
+  diasDoAno(y, i => {
+    if(!i.work) return;
+    const h = horarioTurno(i.s), nome = nomeTurno(i.s) + (i.f ? " (feriado)" : "");
+    ev.push({uid: `turno-${icsData(i.k)}`, titulo: nome,
+      quando: h ? [`DTSTART;TZID=Europe/Lisbon:${icsHora(i.k, h.ini)}`, `DTEND;TZID=Europe/Lisbon:${icsHora(i.k, h.fim)}`] : [`DTSTART;VALUE=DATE:${icsData(i.k)}`, `DTEND;VALUE=DATE:${icsData(icsDia(i.k, 1))}`]});
+  });
+  return ev;
+}
 $("icsFerias").onclick = () => {
   if(!state) return;
-  const runs = periodosFerias(ano);
+  const runs = eventosFerias(ano);
   if(!runs.length){ toast(`Não há férias em ${ano} para exportar.`); return; }
-  descarrega(`ferias-${ano}.ics`, icsFicheiro(runs.map(r => ({uid: `ferias-${icsData(r.ini)}`, titulo: "Férias",
-    quando: [`DTSTART;VALUE=DATE:${icsData(r.ini)}`, `DTEND;VALUE=DATE:${icsData(icsDia(r.fim, 1))}`],
-    nota: `${r.dias} ${r.dias === 1 ? "dia" : "dias"} de férias, ${r.pts} pontos.`}))));
+  descarrega(`ferias-${ano}.ics`, icsFicheiro(runs));
   toast(`${runs.length} ${runs.length === 1 ? "período exportado" : "períodos exportados"}. Abra o ficheiro para o juntar ao calendário.`);
 };
 $("icsTurnos").onclick = () => {
   if(!state) return;
-  const ev = [];
-  diasDoAno(ano, i => {
-    if(!i.work) return;
-    const h = horarioTurno(i.s), nome = nomeTurno(i.s) + (i.f ? " (feriado)" : "");
-    ev.push({uid: `turno-${icsData(i.k)}`, titulo: nome,
-      quando: h ? [`DTSTART:${icsHora(i.k, h.ini)}`, `DTEND:${icsHora(i.k, h.fim)}`] : [`DTSTART;VALUE=DATE:${icsData(i.k)}`, `DTEND;VALUE=DATE:${icsData(icsDia(i.k, 1))}`]});
-  });
+  const ev = eventosTurnos(ano);
   if(!ev.length){ toast(`Não há turnos em ${ano} para exportar.`); return; }
   descarrega(`turnos-${ano}.ics`, icsFicheiro(ev));
   toast(`${ev.length} turnos de ${ano} exportados${areaAtual() ? "" : " (sem horas: escolha a área na app Vencimento para terem horário)"}.`);
+};
+
+/* ---------- calendário por subscrição ----------
+   O Worker guarda o .ics sob um identificador aleatório (/cal/<id>.ics). Esta página volta a enviá-lo
+   sempre que lê a app Vencimento ou muda as férias, se o conteúdo tiver mudado. */
+let calAtivo = false, calT = null, calAssin = "";
+try{ calAssin = localStorage.getItem("ferias-cal-assin") || ""; }catch(e){}
+function calConteudo(){
+  const a = hoje.getFullYear(), ev = [];
+  for(let y = a - 1; y <= a + 1; y++) ev.push(...eventosTurnos(y), ...eventosFerias(y));
+  return icsFicheiro(ev, ["X-WR-CALNAME:Turnos e férias", "X-WR-TIMEZONE:Europe/Lisbon", "REFRESH-INTERVAL;VALUE=DURATION:PT6H", "X-PUBLISHED-TTL:PT6H"]);
+}
+const calSem = ics => ics.replace(/\r\nDTSTAMP:[^\r]*/g, "");
+function calMostra(j){
+  calAtivo = !!(j && (j.ativo || j.url));
+  $("calOff").hidden = calAtivo; $("calOn").hidden = !calAtivo;
+  if(!calAtivo) return;
+  $("calUrl").value = j.url; $("calWebcal").href = j.url.replace(/^https?:/, "webcal:");
+  if(j.atualizado) $("calEstado").textContent = "Última atualização do calendário: " + new Date(j.atualizado).toLocaleString("pt-PT", {dateStyle: "short", timeStyle: "short"}) + ".";
+}
+async function calPedido(metodo, corpo){
+  const r = await fetch("/api/cal", {method: metodo, headers: {"X-Sync-Code": codigo}, body: corpo, cache: "no-store"});
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!r.ok) throw new Error((j && j.erro) || "Erro " + r.status);
+  return j;
+}
+async function calLer(){ try{ const j = await calPedido("GET"); calMostra(j); if(calAtivo) calAgenda(0); }catch(e){} }
+async function calEnvia(forcar){
+  if(!state || !codigo) return;
+  const ics = calConteudo(), assin = String(calSem(ics).length) + ":" + await hashTxt(calSem(ics));
+  if(!forcar && assin === calAssin) return;
+  try{
+    const j = await calPedido("PUT", ics); calAssin = assin;
+    try{ localStorage.setItem("ferias-cal-assin", assin); }catch(e){}
+    calMostra(j); return j;
+  }catch(e){ $("calEstado").textContent = "Não foi possível atualizar o calendário: " + e.message; }
+}
+async function hashTxt(s){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); }
+function calAgenda(ms){ if(!calAtivo) return; clearTimeout(calT); calT = setTimeout(() => calEnvia(false), ms); }
+$("calCriar").onclick = async () => { $("calCriar").disabled = true; const j = await calEnvia(true); $("calCriar").disabled = false; if(j) toast("Link do calendário criado. Copie-o e cole-o no Google Calendar."); };
+$("calCopiar").onclick = async () => { try{ await navigator.clipboard.writeText($("calUrl").value); toast("Link copiado."); }catch(e){ $("calUrl").select(); toast("Selecione o link e copie-o."); } };
+let calNovoEm = 0;
+$("calNovo").onclick = async () => {
+  if(Date.now() - calNovoEm > 3000){ calNovoEm = Date.now(); toast("Toque outra vez: o link atual deixa de funcionar e terá de colar o novo."); return; }
+  try{ await calPedido("DELETE"); const j = await calEnvia(true); if(j) toast("Novo link criado. O antigo já não funciona."); }catch(e){ toast(e.message); }
+};
+let calPararEm = 0;
+$("calParar").onclick = async () => {
+  if(Date.now() - calPararEm > 3000){ calPararEm = Date.now(); toast("Toque outra vez para desligar o link: o calendário deixa de se atualizar."); return; }
+  try{ await calPedido("DELETE"); calAssin = ""; try{ localStorage.removeItem("ferias-cal-assin"); }catch(e){} calMostra(null); toast("Link desligado."); }catch(e){ toast(e.message); }
 };
 
 /* ---------- lembretes ----------
