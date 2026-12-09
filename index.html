@@ -90,6 +90,8 @@ h2{font-size:22px;margin:0 0 4px}
 .verd.pos .v{color:var(--pos)}.verd.neg .v{color:var(--neg)}
 .verd .lab{font-size:13px;color:var(--mut)}
 .verd .w{flex-basis:100%;font-weight:600}
+.lemb{display:grid;gap:8px}.lemb p{margin:0}.lemb .aviso{margin:0}
+.lemb .info{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
 .aviso{background:var(--warn);border:1px solid var(--warnl);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px}
 .meses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
 .mes h3{font:600 15px Inter;margin:0 0 6px}
@@ -142,6 +144,7 @@ tr.sum td{font-weight:700}
 </div></section>
 
 <div id="main" hidden>
+<section class="band" id="secLemb" hidden style="padding-bottom:0"><div class="wrap"><div class="lemb" id="lemb" role="status" aria-live="polite"></div></div></section>
 
 
 <section class="band"><div class="wrap">
@@ -189,6 +192,7 @@ tr.sum td{font-weight:700}
       <button class="pri" type="submit">Marcar férias</button>
     </form>
     <div class="tools" style="margin-top:10px"><button id="pApaga" type="button">Desmarcar um período</button><button id="pLimpa" type="button">Apagar as férias marcadas aqui neste ano</button></div>
+    <div class="tools"><button id="icsFerias" type="button">Exportar férias para o calendário (.ics)</button><button id="icsTurnos" type="button">Exportar turnos do ano (.ics)</button></div>
     <div id="perCusto" style="margin-top:20px"></div>
     <p class="note">«Só dias de serviço» marca apenas os dias em que, pela escala, estaria a trabalhar: são esses que contam como dias úteis de férias (cláusula 52.ª, n.º 7). <span id="estadoF"></span></p>
   </div>
@@ -1202,6 +1206,89 @@ $("rows").addEventListener("click", e => { const x = e.target.closest("[data-tx]
 $("add").onclick = () => { troca.push({k: "", ate: "", serv: false, s: undefined}); guardaTroca(); renderTroca(); const ins = document.querySelectorAll("#rows input[type=date]"); ins[ins.length - 1]?.focus(); };
 $("clear").onclick = () => { troca = []; guardaTroca(); render(); };
 
+/* ---------- exportar para o calendário (.ics) ----------
+   Ficheiro iCalendar para importar no Google Calendar, no calendário do iPhone ou no Outlook.
+   Cada evento tem um UID fixo (por dia ou por início de período): importar outra vez atualiza em vez de duplicar. */
+const icsData = k => k.replace(/-/g, "");
+const icsDia = (k, n) => { const d = dataDe(k); d.setDate(d.getDate() + n); return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); };
+const icsTxt = s => String(s).replace(/[\;,]/g, c => "\\" + c).replace(/\n/g, "\\n");
+const icsHora = (k, min) => { const dk = icsDia(k, Math.floor(min / 1440)), m = min % 1440; return `${icsData(dk)}T${pad(Math.floor(m / 60))}${pad(m % 60)}00`; };
+function icsFicheiro(eventos){
+  const agora = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ferias e trocas//PT", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+  eventos.forEach(e => linhas.push("BEGIN:VEVENT", `UID:${e.uid}@ferias.ricardo-j-silva11.workers.dev`, `DTSTAMP:${agora}`, ...e.quando,
+    `SUMMARY:${icsTxt(e.titulo)}`, ...(e.nota ? [`DESCRIPTION:${icsTxt(e.nota)}`] : []), "TRANSP:" + (e.livre ? "TRANSPARENT" : "OPAQUE"), "END:VEVENT"));
+  linhas.push("END:VCALENDAR");
+  return linhas.join("\r\n") + "\r\n";
+}
+function descarrega(nome, txt){
+  const url = URL.createObjectURL(new Blob([txt], {type: "text/calendar;charset=utf-8"}));
+  const a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function diasDoAno(y, f){ for(let m = 0; m < 12; m++) for(let d = 1, t = daysIn(y, m); d <= t; d++) f(dayInfo(y, m, d), m, d); }
+function periodosFerias(y){
+  const runs = []; let r = null;
+  diasDoAno(y, (i, m, d) => {
+    if(!i.ferias){ r = null; return; }
+    if(r && icsDia(r.fim, 1) === i.k){ r.fim = i.k; r.dias++; r.pts += ptsDia(m, d); }
+    else { r = {ini: i.k, fim: i.k, dias: 1, pts: ptsDia(m, d)}; runs.push(r); }
+  });
+  return runs;
+}
+$("icsFerias").onclick = () => {
+  if(!state) return;
+  const runs = periodosFerias(ano);
+  if(!runs.length){ toast(`Não há férias em ${ano} para exportar.`); return; }
+  descarrega(`ferias-${ano}.ics`, icsFicheiro(runs.map(r => ({uid: `ferias-${icsData(r.ini)}`, titulo: "Férias",
+    quando: [`DTSTART;VALUE=DATE:${icsData(r.ini)}`, `DTEND;VALUE=DATE:${icsData(icsDia(r.fim, 1))}`],
+    nota: `${r.dias} ${r.dias === 1 ? "dia" : "dias"} de férias, ${r.pts} pontos.`}))));
+  toast(`${runs.length} ${runs.length === 1 ? "período exportado" : "períodos exportados"}. Abra o ficheiro para o juntar ao calendário.`);
+};
+$("icsTurnos").onclick = () => {
+  if(!state) return;
+  const ev = [];
+  diasDoAno(ano, i => {
+    if(!i.work) return;
+    const h = horarioTurno(i.s), nome = nomeTurno(i.s) + (i.f ? " (feriado)" : "");
+    ev.push({uid: `turno-${icsData(i.k)}`, titulo: nome,
+      quando: h ? [`DTSTART:${icsHora(i.k, h.ini)}`, `DTEND:${icsHora(i.k, h.fim)}`] : [`DTSTART;VALUE=DATE:${icsData(i.k)}`, `DTEND;VALUE=DATE:${icsData(icsDia(i.k, 1))}`]});
+  });
+  if(!ev.length){ toast(`Não há turnos em ${ano} para exportar.`); return; }
+  descarrega(`turnos-${ano}.ics`, icsFicheiro(ev));
+  toast(`${ev.length} turnos de ${ano} exportados${areaAtual() ? "" : " (sem horas: escolha a área na app Vencimento para terem horário)"}.`);
+};
+
+/* ---------- lembretes ----------
+   Avisos no topo da página sobre o ano à vista: dias de férias por marcar, períodos do plano que já
+   passaram sem estarem nas férias gozadas e as próximas férias. */
+function renderLembretes(){
+  const anoHoje = hoje.getFullYear(), itens = [];
+  if(ano >= anoHoje){
+    const P = pontosAno(ano), falta = 26 - P.n;
+    if(falta > 0){
+      let quando = "";
+      if(ano === anoHoje){ const fim = new Date(anoHoje, 11, 31), dd = Math.round((fim - new Date(anoHoje, hoje.getMonth(), hoje.getDate())) / 864e5); quando = ` Faltam ${dd} ${dd === 1 ? "dia" : "dias"} para acabar o ano.`; }
+      itens.push({aviso: ano === anoHoje && hoje.getMonth() >= 8, txt: `<b>Faltam marcar ${falta} ${falta === 1 ? "dia" : "dias"} de férias de ${ano}</b> (${P.n} de 26).${quando}`});
+    }
+  }
+  if(ano <= anoHoje){
+    const passados = blocosPG().filter(b => b.f < hojeK && b.l.some(x => x.t === "plano") && !b.l.some(x => x.t === "gozo"));
+    passados.forEach(b => { const fm = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`;
+      itens.push({aviso: true, txt: `<b>O período do plano de ${fm(b.i)} a ${fm(b.f)} já passou e não está nas férias gozadas.</b> Se o gozou, acrescente-o em «Férias gozadas»; se não, esses dias passam para ${ano + 1} a 12 pontos cada.`}); });
+  }
+  if(ano === anoHoje || ano === anoHoje + 1){
+    const prox = [...periodosFerias(anoHoje), ...(hoje.getMonth() === 11 || ano > anoHoje ? periodosFerias(anoHoje + 1) : [])].find(r => r.fim >= hojeK);
+    if(prox){
+      const fm = k => `${+k.slice(8)} ${MESES[+k.slice(5,7) - 1].slice(0,3).toLowerCase()}`, a = prox.ini <= hojeK;
+      const dd = Math.round((dataDe(prox.ini) - new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())) / 864e5);
+      itens.push({aviso: false, txt: a ? `<b>Está de férias</b> até ${fm(prox.fim)}.` : `<b>Próximas férias:</b> ${prox.ini === prox.fim ? fm(prox.ini) : fm(prox.ini) + " a " + fm(prox.fim)} (${prox.dias} ${prox.dias === 1 ? "dia" : "dias"}), daqui a ${dd} ${dd === 1 ? "dia" : "dias"}.`});
+    }
+  }
+  $("lemb").innerHTML = itens.map(i => `<p class="${i.aviso ? "aviso" : "info"}">${i.txt}</p>`).join("");
+  $("secLemb").hidden = !itens.length;
+}
+
 function render(){
   if(!state) return;
   $("yLab").textContent = ano;
@@ -1210,7 +1297,7 @@ function render(){
   let liq = 0; for(let m = 0; m < 12; m++) liq += payment(ano, m).liquido;
   liqAno = fixoTotal() ? Math.round(liq).toLocaleString("pt-PT") + " €" : "";
   $("st").textContent = "Lido da app Vencimento às " + new Date(lidoEm).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
-  renderResumo(); renderTroca(); renderCal(); renderPontos(); renderPG();
+  renderResumo(); renderTroca(); renderCal(); renderPontos(); renderPG(); renderLembretes();
 }
 
 if(codigo) carregar(codigo, true); else mostrarLigar();

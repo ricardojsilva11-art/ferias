@@ -3,6 +3,8 @@
 App pessoal que lê a escala e os valores da app Vencimento (só leitura) para:
 - marcar férias e ver os pontos (AE SITAVA/TAP, cláusula 52.ª) e o custo no líquido por período;
 - simular trocas de turno e ver o efeito em cada recibo.
+- exportar as férias e os turnos para o calendário (ficheiros `.ics`);
+- ver lembretes no topo: dias de férias por marcar, períodos do plano que já passaram sem estarem nas férias gozadas e as próximas férias.
 
 Publicada em https://ferias.ricardo-j-silva11.workers.dev/ (Worker `ferias` no Cloudflare).
 
