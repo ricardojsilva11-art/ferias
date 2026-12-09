@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1240e0">
+<script>try{var t=localStorage.getItem("ferias-tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Férias">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231240e0'/%3E%3Crect x='14' y='18' width='36' height='32' rx='4' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 28h36M24 12v10M40 12v10' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
@@ -17,7 +18,7 @@
 --bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e9ecf5);--mut:light-dark(#5b6275,#98a0b5);
 --zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d9def0,#232b45);--co:#1240e0;
 --pos:light-dark(#157347,#4cc38a);--neg:light-dark(#b3261e,#ff7b72);--warn:light-dark(#fff8e1,#2b2410);--warnl:light-dark(#f1d98a,#6b5a1e);
---sM:light-dark(#fff0c7,#3a2f0f);--sT:light-dark(#dff3e4,#123323);--sN:light-dark(#dfe6ff,#1b2550);--sF:#1240e0;--sTR:light-dark(#f1e3ff,#2e1a47);--hol:light-dark(#c8102e,#ff6b7f)}
+--sM:light-dark(#dfe6ff,#1b2550);--sT:light-dark(#dff3e4,#123323);--sN:light-dark(#fff0c7,#4d3d0a);--sF:#1240e0;--sTR:light-dark(#f1e3ff,#2e1a47);--hol:light-dark(#c8102e,#ff6b7f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -28,6 +29,7 @@ h1,h2,.num{font-family:"Space Grotesk",Inter,sans-serif}
 .strip .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
 h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;font-weight:700}
 .sub{margin:0;opacity:.88;font-size:15px}
+.tema{background:transparent;border-color:rgba(255,255,255,.55);color:#fff;white-space:nowrap;justify-self:end}.tema:hover{background:rgba(255,255,255,.12)}
 .kpis{display:flex;gap:26px;flex-wrap:wrap;justify-content:flex-end}
 .kpi .num{font-size:clamp(40px,6vw,64px);line-height:1;font-weight:700;display:block}
 .kpi.s .num{font-size:clamp(26px,3.6vw,38px)}
@@ -121,6 +123,7 @@ tr.sum td{font-weight:700}
     <h1>Férias e trocas</h1>
     <p class="sub">Lê a escala e os valores da app Vencimento, só para consulta. Lá nada é alterado.</p>
   </div>
+  <button type="button" class="tema" id="tema" aria-label="Mudar o tema da página">Tema: automático</button>
 </div>
 </div></header>
 
@@ -1299,6 +1302,21 @@ function render(){
   $("st").textContent = "Lido da app Vencimento às " + new Date(lidoEm).toLocaleTimeString("pt-PT", {hour: "2-digit", minute: "2-digit"});
   renderResumo(); renderTroca(); renderCal(); renderPontos(); renderPG(); renderLembretes();
 }
+
+/* Tema: automático (o do sistema), claro ou escuro; guardado só neste aparelho */
+const TEMAS = [["auto", "automático"], ["light", "claro"], ["dark", "escuro"]];
+function aplicaTema(v){
+  if(v === "light" || v === "dark") document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
+  $("tema").textContent = "Tema: " + TEMAS.find(x => x[0] === (v || "auto"))[1];
+}
+let tema = "auto"; try{ tema = localStorage.getItem("ferias-tema") || "auto"; }catch(e){}
+if(!TEMAS.some(x => x[0] === tema)) tema = "auto";
+aplicaTema(tema);
+$("tema").onclick = () => {
+  tema = TEMAS[(TEMAS.findIndex(x => x[0] === tema) + 1) % TEMAS.length][0];
+  try{ tema === "auto" ? localStorage.removeItem("ferias-tema") : localStorage.setItem("ferias-tema", tema); }catch(e){}
+  aplicaTema(tema); toast("Tema " + TEMAS.find(x => x[0] === tema)[1] + ".");
+};
 
 if(codigo) carregar(codigo, true); else mostrarLigar();
 }
