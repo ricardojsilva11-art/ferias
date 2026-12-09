@@ -81,7 +81,11 @@ h2{font-size:22px;margin:0 0 4px}
 #perCusto h3,.tabx h3{font:600 17px "Space Grotesk";margin:0 0 6px}
 #perCusto td small,.tabx td small{display:block;color:var(--mut);font-size:12px}
 @media(max-width:600px){#perCusto td,#perCusto th,.tabx td,.tabx th{padding:7px 3px;font-size:13px}}.d.F small{color:#dfe6ff}
-.d.ho b{color:var(--hol);text-decoration:underline 2px;text-underline-offset:1px}.d.M.ho b,.d.T.ho b,.d.N.ho b,.d.TR.ho b,.d.FF.ho b{color:var(--holT)}
+/* feriado: canto vermelho bem visível em qualquer cor de dia, e o número a vermelho */
+.d.ho b{color:var(--hol)}.fer-ic{display:inline-block;width:0!important;height:0!important;border-radius:0!important;background:none!important;border-top:11px solid #e11d48;border-right:11px solid transparent;vertical-align:-1px;margin-right:6px}
+.d.ho:not(.M):not(.T):not(.N):not(.TR):not(.FF):not(.F):not(.P){box-shadow:inset 0 0 0 2px #e11d48}.d.ho.sel:not(.M):not(.T):not(.N):not(.TR):not(.FF):not(.F):not(.P){box-shadow:inset 0 0 0 2px #e11d48,inset 0 0 0 4px var(--ink)}
+.d.ho::before{content:"";position:absolute;top:0;left:0;width:0;height:0;border-top:14px solid #e11d48;border-right:14px solid transparent;border-top-left-radius:6px}
+.d.M.ho b,.d.T.ho b,.d.N.ho b,.d.TR.ho b,.d.FF.ho b{color:var(--holT)}
 .d.M.today::after,.d.T.today::after,.d.N.today::after,.d.TR.today::after,.d.FF.today::after{background:var(--holT)}.d.F.ho b{color:#ffd2d9}
 .d.sel{box-shadow:inset 0 0 0 3px var(--ink)}
 .d.today::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--hol)}
@@ -159,7 +163,7 @@ tr.sum td{font-weight:700}
   <h2>Calendário</h2>
   <div class="seg" id="modo" role="group" aria-label="Ao tocar num dia"><button type="button" data-m="ferias" aria-pressed="true">Marcar férias</button><button type="button" data-m="troca" aria-pressed="false">Simular troca</button></div>
   <p class="lead" id="modoHint" style="margin-bottom:12px"></p>
-  <div class="legend"><span><i style="background:var(--sM)"></i>Manhã</span><span><i style="background:var(--sT)"></i>Tarde</span><span><i style="background:var(--sN)"></i>Noite</span><span><i style="background:var(--sTR)"></i>Treino / F.F.</span><span><i style="background:var(--sF)"></i>Férias na app Vencimento</span><span><i style="background:var(--sF);outline:2px dashed #fff;outline-offset:-4px"></i>Férias marcadas aqui</span><span style="color:var(--hol)">Número sublinhado a vermelho: feriado</span></div>
+  <div class="legend"><span><i style="background:var(--sM)"></i>Manhã</span><span><i style="background:var(--sT)"></i>Tarde</span><span><i style="background:var(--sN)"></i>Noite</span><span><i style="background:var(--sTR)"></i>Treino / F.F.</span><span><i style="background:var(--sF)"></i>Férias na app Vencimento</span><span><i style="background:var(--sF);outline:2px dashed #fff;outline-offset:-4px"></i>Férias marcadas aqui</span><span><i class="fer-ic"></i>Canto vermelho: feriado</span></div>
   <div class="cal" id="cal"></div>
 </div></section>
 
