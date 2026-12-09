@@ -1,0 +1,71 @@
+# Deploy do Worker "ferias" no Cloudflare.
+# - em cada push para main: sincroniza o motor com a app Vencimento, gera a página e faz deploy;
+# - todos os dias: se o motor da app Vencimento mudou, grava a atualização no repositório e faz deploy;
+# - manualmente: separador Actions > Deploy > Run workflow.
+# Precisa dos segredos do repositório CLOUDFLARE_API_TOKEN (modelo "Edit Cloudflare Workers")
+# e CLOUDFLARE_ACCOUNT_ID.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Motor de cálculo a partir da app Vencimento
+        id: motor
+        run: |
+          if node scripts/motor.mjs; then
+            if git diff --quiet index.html; then echo "mudou=nao" >> "$GITHUB_OUTPUT"; else echo "mudou=sim" >> "$GITHUB_OUTPUT"; fi
+          else
+            echo "::warning::Não foi possível copiar o motor da app Vencimento; fica a cópia que está no repositório."
+            echo "mudou=erro" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gravar o motor atualizado
+        if: steps.motor.outputs.mudou == 'sim'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Motor de cálculo atualizado a partir da app Vencimento"
+          git push
+
+      - name: Parar se não há nada a publicar
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ steps.motor.outputs.mudou }}" != "sim" ]; then
+            echo "publicar=nao" >> "$GITHUB_OUTPUT"
+            if [ "${{ steps.motor.outputs.mudou }}" = "erro" ]; then exit 1; fi
+          else
+            echo "publicar=sim" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gerar a página
+        if: steps.decide.outputs.publicar == 'sim'
+        run: node scripts/build.mjs
+
+      - name: Deploy
+        if: steps.decide.outputs.publicar == 'sim'
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

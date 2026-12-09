@@ -1,0 +1,21 @@
+# Worker "ferias" — https://ferias.ricardo-j-silva11.workers.dev/
+# O deploy é feito pelo GitHub Actions (.github/workflows/deploy.yml) ou com `npm run deploy`.
+# Atenção: no deploy, os bindings definidos aqui substituem os que estiverem no painel do Cloudflare.
+name = "ferias"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Fontes embutidas no Worker como ArrayBuffer
+rules = [{ type = "Data", globs = ["**/*.woff2"], fallthrough = false }]
+
+# Base de dados da app Vencimento: só leitura (SELECT)
+[[d1_databases]]
+binding = "VENC"
+database_name = "vencimento"
+database_id = "2d0abc35-f5b6-4212-96ed-92a6d4d8b5a8"
+
+# Férias marcadas nesta app
+[[kv_namespaces]]
+binding = "FERIAS"
+id = "30b168e4dd5b4513b298864dac0df7b2"
