@@ -81,4 +81,12 @@ assert.equal(dm.arcos.find(a => a.tipo === "treino").ini, 15 * 60, "treino às 1
 const df = montarResumo({ ...ctx, escala: {} }, agora).dias[0];
 assert.equal(df.arcos.find(a => a.tipo === "treino").ini, 600);
 assert.equal(somaDias("2026-12-31", 1), "2027-01-01");
+// transferências entre contas e prestações (classificadas no Finance Control) não são gasto
+{
+  const ctxT = { ...ctx, movimentos: [...ctx.movimentos,
+    { id: "b3", date: "2026-12-06", amount_cents: -59500, kind: "transferencia" },
+    { id: "b4", date: "2026-12-06", amount_cents: -15954, kind: "credito" },
+    { id: "b5", date: "2026-12-06", amount_cents: -10000, kind: "poupanca" }] };
+  assert.equal(dinheiro(ctxT, "2026-12-10").gastoMes, din.gastoMes);
+}
 console.log("Todos os testes passaram.");
