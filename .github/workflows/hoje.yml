@@ -1,0 +1,37 @@
+# Deploy do Worker "hoje" (pasta hoje/) no Cloudflare.
+# - em cada push para main que mexa na pasta hoje/: corre os testes e faz deploy;
+# - manualmente: separador Actions > Deploy Hoje > Run workflow.
+# Usa os mesmos segredos do Worker "ferias": CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
+name: Deploy Hoje
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "hoje/**"
+      - ".github/workflows/hoje.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hoje
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hoje
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Testes
+        run: node scripts/test.mjs
+      - name: Deploy
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

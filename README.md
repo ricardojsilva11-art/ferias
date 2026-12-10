@@ -51,3 +51,8 @@ se o conteúdo mudou. O link não contém o código de sincronização e pode se
   Não use atributos `onclick=""` no HTML: o build recusa-os.
 - Nenhum pedido a terceiros: as fontes vêm do Worker.
 - Gravações com conflito (outro aparelho gravou entretanto) recebem 409 e a página carrega a versão mais recente.
+
+
+## Pasta `hoje/`
+
+A app pessoal **Hoje** (o essencial do dia) vive na pasta `hoje/` deste repositório, com o seu próprio Worker (`hoje`) e o seu próprio deploy (`.github/workflows/hoje.yml`), porque usa os mesmos segredos do Cloudflare. As alterações em `hoje/` não voltam a publicar o Worker `ferias`. Ver `hoje/README.md`.

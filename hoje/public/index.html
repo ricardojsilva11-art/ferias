@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0F0C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hoje">
+<title>Hoje</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0E0F0C;--card:#1A1C17;--card2:#24271F;--linha:#2A2D26;--txt:#F2F3EE;--txt2:#C9CCC2;--mut:#A3A69C;--lima:#C6F432;--lar:#FFB547;--ver:#FF8A7A}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--lima)}
+.app{max-width:460px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;padding:calc(env(safe-area-inset-top) + 18px) 20px 18px;display:flex;flex-direction:column;gap:12px}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.topo h1{margin:0;font-size:15px;font-weight:600;color:var(--txt2)}
+.chip{border:1px solid #2E3129;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--lima);white-space:nowrap;background:none}
+.chip.neutro{color:var(--txt2)}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:2px}
+.seg button{all:unset;cursor:pointer;padding:6px 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card2);color:var(--txt)}
+.faixa{background:var(--lar);color:#1F1300;border-radius:18px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.faixa .av{display:flex}
+.faixa .av span{width:30px;height:30px;border-radius:15px;background:#1F1300;color:var(--lar);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid var(--lar);margin-left:-8px}
+.faixa .av span:first-child{margin-left:0}
+.faixa b{font-size:15px;display:block}.faixa small{font-size:12px;font-weight:500}
+.info{background:var(--card);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--txt2);line-height:1.4}
+.info.aviso{color:#1F1300;background:var(--lar)}
+.relogio{position:relative;width:260px;height:260px;align-self:center}
+.relogio svg{display:block}
+.centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;pointer-events:none}
+.centro .h{font-size:40px;font-weight:700;letter-spacing:-.03em}
+.centro .s{font-size:13px;color:var(--mut);max-width:150px}
+.legenda{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--mut)}
+.legenda span{display:flex;align-items:center;gap:6px}.legenda i{width:10px;height:10px;border-radius:5px;display:inline-block}
+.cartao{background:var(--card);border-radius:20px;padding:14px 16px}
+.seguir{display:flex;align-items:center;gap:12px}
+.seguir .t{flex:1}.seguir small{font-size:12px;color:var(--mut);display:block}.seguir b{font-size:17px;font-weight:600}
+.seguir .q{font-size:13px;font-weight:600;color:var(--lima);white-space:nowrap}
+.rot{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;margin:4px 0 0}
+.pend{background:var(--card);border-radius:16px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:10px}
+.pend .p{width:8px;height:8px;border-radius:4px;flex-shrink:0}
+.pend .x{flex:1;font-size:14px;line-height:1.35}
+.ok{all:unset;box-sizing:border-box;min-width:44px;min-height:44px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.vazio{padding:12px;text-align:center;font-size:14px;color:var(--mut)}
+.ev{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha);font-size:14px}
+.ev:last-child{border-bottom:0}.ev .hh{width:48px;color:var(--mut);font-weight:600}
+nav{display:flex;gap:10px;padding:10px 20px calc(env(safe-area-inset-bottom) + 14px);border-top:1px solid #22251F;position:sticky;bottom:0;background:var(--bg)}
+nav button{all:unset;cursor:pointer;flex:1;min-height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:500;color:var(--txt2)}
+nav button[aria-current=page]{background:var(--card);color:var(--lima);font-weight:600}
+.lista{background:var(--card);border-radius:20px;padding:4px 16px}
+.linha{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--linha);min-height:44px}
+.linha:last-child{border-bottom:0}.linha .t{flex:1;font-size:15px}.linha .t small{display:block;font-size:13px;color:var(--mut)}
+.linha .v{font-weight:600;font-size:15px;text-align:right}
+button.linha{all:unset;display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--linha);min-height:44px;width:100%;cursor:pointer;box-sizing:border-box}
+.barra{height:6px;border-radius:3px;background:var(--linha);margin-top:6px}.barra i{display:block;height:6px;border-radius:3px;background:var(--lima)}
+.grande{font-size:28px;font-weight:700;color:var(--lima);letter-spacing:-.01em}
+label.campo{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mut)}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=password],select{background:var(--card2);border:1px solid var(--linha);border-radius:12px;padding:11px 12px;font-size:16px;width:100%}
+.botao{all:unset;cursor:pointer;box-sizing:border-box;min-height:48px;border-radius:14px;background:var(--lima);color:#0E0F0C;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 18px;text-align:center}
+.botao.sec{background:var(--card2);color:var(--txt)}
+.grelha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dias7{display:flex;gap:6px;flex-wrap:wrap}
+.dias7 button{all:unset;cursor:pointer;min-width:40px;min-height:40px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--mut)}
+.dias7 button[aria-pressed=true]{background:var(--lima);color:#0E0F0C}
+pre.token{white-space:pre-wrap;word-break:break-all;background:var(--card2);padding:10px;border-radius:12px;font-size:12px;user-select:all}
+ol.passos{margin:0;padding-left:20px;font-size:14px;line-height:1.5;color:var(--txt2)}
+.entrar{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:40px 24px}
+.entrar h1{font-size:34px;margin:0;letter-spacing:-.02em}
+.erro{color:var(--ver);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.volta{all:unset;cursor:pointer;color:var(--lima);font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="app" id="app"><main><p class="vazio">A abrir…</p></main></div>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LS = {
+  get(k, f = null) { try { const v = localStorage.getItem("hoje:" + k); return v == null ? f : JSON.parse(v); } catch { return f; } },
+  set(k, v) { try { localStorage.setItem("hoje:" + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem("hoje:" + k); } catch {} }
+};
+const COR = { sono: "#3A3E35", treino: "#C6F432", turno: "#E8E9E3", miudos: "#FFB547" };
+const SEMANA_CURTA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+let estado = {
+  token: LS.get("token"), dados: LS.get("dados"), vista: "hoje", diaSel: null, sub: null,
+  offline: !navigator.onLine, aCarregar: false, erro: "", fila: LS.get("fila", [])
+};
+
+/* ---------- tempo (Lisboa) ---------- */
+function agoraLisboa() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { data: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute), hora: `${p.hour}:${p.minute}` };
+}
+const min = h => { if (!h || !/^\d{1,2}:\d{2}$/.test(h)) return null; const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const hhmm = m => String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, "0") + ":" + String(((m % 60) + 60) % 60).padStart(2, "0");
+function dur(m) { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}h${r ? String(r).padStart(2, "0") : ""}` : `${r} min`; }
+const euros = c => (Math.round(c || 0) / 100).toLocaleString("pt-PT", { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + " €";
+const euros2 = c => (Math.round(c || 0) / 100).toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+function rotuloData(d) { const t = new Date(d + "T12:00:00Z"); return `${["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"][t.getUTCDay()]}, ${t.getUTCDate()} ${MESES[t.getUTCMonth()]}`; }
+
+/* ---------- rede ---------- */
+async function pedir(caminho, opts = {}) {
+  const r = await fetch(caminho, { ...opts, headers: { "Content-Type": "application/json", ...(estado.token ? { Authorization: "Bearer " + estado.token } : {}), ...(opts.headers || {}) } });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (r.status === 401 && caminho !== "/api/entrar") { sairLocal(); throw new Error(j.erro || "Sessão terminada."); }
+  if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
+  return j;
+}
+async function atualizar() {
+  if (!estado.token || estado.aCarregar) return;
+  estado.aCarregar = true;
+  try {
+    await esvaziarFila();
+    const d = await pedir("/api/hoje");
+    estado.dados = d; estado.offline = false; estado.erro = "";
+    LS.set("dados", d);
+  } catch (e) { estado.offline = !navigator.onLine || /fetch|network|Load failed/i.test(e.message); if (!estado.offline) estado.erro = e.message; }
+  estado.aCarregar = false;
+  desenhar();
+}
+async function esvaziarFila() {
+  while (estado.fila.length) {
+    const it = estado.fila[0];
+    await pedir(it.caminho, { method: it.metodo, body: JSON.stringify(it.corpo) });
+    estado.fila.shift(); LS.set("fila", estado.fila);
+  }
+}
+function enviar(caminho, metodo, corpo) {
+  estado.fila.push({ caminho, metodo, corpo }); LS.set("fila", estado.fila);
+  esvaziarFila().catch(() => {});
+}
+function sairLocal() { estado.token = null; LS.del("token"); LS.del("dados"); estado.dados = null; desenhar(); }
+
+/* ---------- dia mostrado ---------- */
+function diaDe(data) { return estado.dados?.dias?.find(x => x.data === data) || null; }
+function diaMostrado() {
+  const a = agoraLisboa();
+  const alvo = estado.diaSel || a.data;
+  return { a, d: diaDe(alvo), alvo, eHoje: alvo === a.data };
+}
+function resolvidosLocais() { return new Set(LS.get("resolvidos", [])); }
+
+/* ---------- relógio ---------- */
+function relogioSVG(d, a, eHoje) {
+  const C = 2 * Math.PI * 120, C2 = 2 * Math.PI * 141;
+  const arco = (r, circ, ini, fim, cor, w, cap) => `<circle cx="150" cy="150" r="${r}" fill="none" stroke="${cor}" stroke-width="${w}"${cap ? ' stroke-linecap="round"' : ""} stroke-dasharray="${((fim - ini) / 1440 * circ).toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-ini / 1440 * circ).toFixed(2)}"/>`;
+  let g = "";
+  for (const x of d?.arcos || []) g += arco(120, C, x.ini, x.fim, COR[x.tipo] || "#666", 18);
+  for (const e of d?.eventos || []) { const i = min(e.ini); if (i == null) continue; const f = min(e.fim) ?? i + 45; g += arco(141, C2, i, Math.max(f, i + 15), COR.miudos, 6, true); }
+  let ponto = "";
+  if (eHoje) { const ang = a.min / 1440 * 2 * Math.PI; ponto = `<circle cx="${(150 + 120 * Math.sin(ang)).toFixed(1)}" cy="${(150 - 120 * Math.cos(ang)).toFixed(1)}" r="9" fill="#0E0F0C" stroke="#F2F3EE" stroke-width="3"/>`; }
+  const desc = (d?.arcos || []).map(x => `${x.rotulo} ${hhmm(x.ini)}–${hhmm(x.fim)}`).concat((d?.eventos || []).map(e => `${e.nome}: ${e.titulo} ${e.ini}`)).join("; ") || "Dia sem nada marcado";
+  const t = (x, y, s) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="11" fill="#8A8D82" font-family="Inter, sans-serif">${s}</text>`;
+  return `<svg width="260" height="260" viewBox="0 0 300 300" role="img" aria-label="${esc("O dia em 24 horas: " + desc)}">
+    <circle cx="150" cy="150" r="120" fill="none" stroke="#1C1F19" stroke-width="18"/>
+    <g transform="rotate(-90 150 150)">${g}</g>${ponto}
+    ${t(150, 62, "0h")}${t(240, 154, "6h")}${t(150, 246, "12h")}${t(60, 154, "18h")}</svg>`;
+}
+function textoCentro(d, a, eHoje) {
+  if (!eHoje) {
+    if (d?.turno) return { h: d.turno.inicio, s: d.turno.nome };
+    return { h: "Folga", s: d?.semana ? "Dia livre de trabalho" : "" };
+  }
+  const dias = estado.dados?.dias || [];
+  const i = dias.findIndex(x => x.data === a.data);
+  // no turno agora?
+  const blocos = [];
+  for (let k = Math.max(0, i); k < Math.min(dias.length, i + 3); k++) {
+    const t = dias[k]?.turno; if (!t) continue;
+    const off = (k - i) * 1440, ini = min(t.inicio) + off; let fim = min(t.fim) + off; if (fim <= ini) fim += 1440;
+    blocos.push({ ini, fim, t });
+  }
+  const ontem = dias[i]?.turnoOntem; if (ontem) blocos.unshift({ ini: min(ontem.inicio) - 1440, fim: min(ontem.fim), t: ontem });
+  const agora = blocos.find(b => a.min >= b.ini && a.min < b.fim);
+  if (agora) return { h: a.hora, s: `No turno até às ${hhmm(agora.fim)}` };
+  const prox = blocos.find(b => b.ini > a.min);
+  if (prox) return { h: a.hora, s: prox.ini - a.min < 24 * 60 ? `Turno daqui a ${dur(prox.ini - a.min)}` : `Próximo turno ${rotuloData(dias[i + Math.floor(prox.ini / 1440)]?.data || a.data).split(",")[0].toLowerCase()}` };
+  return { h: a.hora, s: "Sem turnos à vista" };
+}
+function aSeguir(d, a, eHoje) {
+  const itens = [];
+  for (const x of d?.arcos || []) if (x.tipo !== "sono") itens.push({ ini: x.ini, t: x.tipo === "turno" ? x.rotulo.replace(" (ontem)", "") : "Treino" });
+  for (const e of d?.eventos || []) { const i = min(e.ini); if (i != null) itens.push({ ini: i, t: `${e.nome}: ${e.titulo}` }); }
+  itens.sort((x, y) => x.ini - y.ini);
+  const n = eHoje ? itens.find(x => x.ini > a.min) : itens[0];
+  if (!n) return null;
+  return { titulo: `${n.t} às ${hhmm(n.ini)}`, quando: eHoje ? `daqui a ${dur(n.ini - a.min)}` : "" };
+}
+
+/* ---------- vistas ---------- */
+function vistaEntrar() {
+  const primeira = estado.temCodigo === false;
+  return `<div class="entrar">
+    <h1>Hoje</h1>
+    <p style="margin:0;color:var(--txt2)">${primeira ? "Primeira vez: escolhe um código para proteger a app. Vais usá-lo em cada aparelho." : "Escreve o teu código para entrar."}</p>
+    <form id="fEntrar" style="display:flex;flex-direction:column;gap:12px">
+      <label class="campo">Código<input type="password" id="codigo" autocomplete="current-password" inputmode="numeric" minlength="4" required></label>
+      ${primeira ? `<label class="campo">Repetir o código<input type="password" id="codigo2" inputmode="numeric" minlength="4" required></label>` : ""}
+      <button class="botao" type="submit">${primeira ? "Criar código e entrar" : "Entrar"}</button>
+      <div class="erro" id="erroEntrar" role="alert">${esc(estado.erro)}</div>
+    </form></div>`;
+}
+
+function vistaHoje() {
+  const { a, d, alvo, eHoje } = diaMostrado();
+  const D = estado.dados;
+  if (!D) return `<main><p class="vazio">${estado.offline ? "Sem rede e ainda sem dados guardados. Abre a app uma vez com internet." : "A carregar…"}</p></main>`;
+  if (!d) return `<main><div class="info">Sem dados para ${esc(rotuloData(alvo))}. ${estado.offline ? "Liga-te à internet para atualizar." : ""}</div></main>`;
+  const din = D.dinheiro || {};
+  const amanha = D.dias.find(x => x.data > a.data);
+  const res = resolvidosLocais();
+  const pend = (d.pendentes || []).filter(p => !res.has(p.id));
+  const c = textoCentro(d, a, eHoje), seg = aSeguir(d, a, eHoje);
+  const antigo = Date.now() - (D.gerado || 0) > 30 * 60e3;
+  const usados = new Set((d.arcos || []).map(x => x.tipo)); if ((d.eventos || []).length) usados.add("miudos");
+  const NOMES = { sono: "Sono", treino: "Treino", turno: "Turno", miudos: "Miúdos" };
+  return `<main>
+    <div class="topo">
+      <h1>${esc(rotuloData(alvo))}</h1>
+      ${din.temRendimento ? `<button class="chip" data-ir="dinheiro" aria-label="Podes gastar hoje ${esc(euros(din.podesHoje))}. Abrir dinheiro">${esc(euros(din.podesHoje))} hoje</button>` : ""}
+    </div>
+    ${amanha ? `<div class="seg" role="group" aria-label="Dia"><button data-dia="" aria-pressed="${eHoje}">Hoje</button><button data-dia="${amanha.data}" aria-pressed="${alvo === amanha.data}">Amanhã</button></div>` : ""}
+    ${estado.offline || antigo ? `<div class="info">${estado.offline ? "Sem rede." : ""} Dados de ${esc(new Date(D.gerado).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}.</div>` : ""}
+    ${estado.erro ? `<div class="info aviso">${esc(estado.erro)}</div>` : ""}
+    ${d.miudos?.comigo ? `<div class="faixa"><div class="av"><span>A</span><span>N</span><span>G</span></div><div><b>Os miúdos estão contigo</b><small>${esc(d.miudos.ate || "")}</small></div></div>` : ""}
+    ${d.miudos?.comigo == null && D.prefs?.miudos?.modo === "nao" && eHoje ? `<button class="info" data-ir="miudos" style="all:unset;cursor:pointer;background:var(--card);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--txt2)">Diz à app em que dias tens os miúdos →</button>` : ""}
+    ${d.pausaEscolar ? `<div class="info">${esc(d.pausaEscolar)}</div>` : ""}
+    <div class="relogio">${relogioSVG(d, a, eHoje)}<div class="centro"><div class="h">${esc(c.h)}</div><div class="s">${esc(c.s)}</div></div></div>
+    <div class="legenda">${["sono", "treino", "turno", "miudos"].filter(k => usados.has(k)).map(k => `<span><i style="background:${COR[k]}"></i>${NOMES[k]}</span>`).join("")}</div>
+    ${seg ? `<div class="cartao seguir"><div class="t"><small>${eHoje ? "A seguir" : "Primeiro"}</small><b>${esc(seg.titulo)}</b></div>${seg.quando ? `<div class="q">${esc(seg.quando)}</div>` : ""}</div>` : ""}
+    <div class="rot">Para resolver</div>
+    ${pend.length ? pend.map(p => `<div class="pend"><div class="p" style="background:${esc(p.cor)}"></div><div class="x">${esc(p.texto)}</div><button class="ok" data-resolver="${esc(p.id)}" aria-label="Marcar como resolvido: ${esc(p.texto)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C6F432" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></div>`).join("") : `<div class="vazio">Tudo resolvido${eHoje ? " por hoje" : ""}.</div>`}
+  </main>`;
+}
+
+function vistaTudo() {
+  const D = estado.dados;
+  if (estado.sub) return ({ semana: subSemana, dinheiro: subDinheiro, filhos: subFilhos, miudos: subMiudos, definicoes: subDefinicoes, atalho: subAtalho })[estado.sub]?.() || "";
+  const din = D?.dinheiro || {}, obj = D?.objetivos || [];
+  const casa = obj.find(o => /casa/i.test(o.nome)) || obj[0];
+  const linhas = [
+    ["semana", "A semana", "Turnos, miúdos e treinos lado a lado"],
+    ["filhos", "Filhos", "Atividades do Afonso, do Noah e do Gabriel"],
+    ["dinheiro", "Dinheiro", din.temRendimento ? `Livre este mês: ${euros(din.livreMes)}` : "Gastos, fixas, créditos e poupança"],
+    ["miudos", "Dias com os miúdos", "Quando estão contigo"],
+    ["atalho", "Atalho do MB WAY", "Registar gastos em 2 segundos"],
+    ["definicoes", "Definições", "Treino, escola e sessão"]
+  ];
+  return `<main>
+    <div class="topo"><h1 style="font-size:28px;color:var(--txt);font-weight:700">Tudo</h1></div>
+    ${casa && casa.pct != null ? `<div class="cartao"><small style="color:var(--mut);font-size:12px">${esc(casa.nome)}</small><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:20px">${Math.round(casa.pct * 100)} %</b><span style="color:var(--mut);font-size:13px">${esc(euros(casa.atual))} de ${esc(euros(casa.alvo))}</span></div><div class="barra"><i style="width:${(casa.pct * 100).toFixed(1)}%"></i></div></div>` : ""}
+    <div class="lista">${linhas.map(([k, t, s]) => `<button class="linha" data-sub="${k}"><span class="t">${esc(t)}<small>${esc(s)}</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C6055" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div>
+    <p style="font-size:12px;color:var(--mut);margin:4px 2px">${D ? `Atualizado às ${esc(new Date(D.gerado).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }))}. ` : ""}${fontesTexto(D)}</p>
+  </main>`;
+}
+function fontesTexto(D) {
+  const f = D?.fontes || {}, nomes = { vencimento: "Vencimento", dia: "dia.", filhos: "Os Meus Filhos", finance: "Finance Control" };
+  const mal = Object.entries(nomes).filter(([k]) => f[k] && f[k] !== "ok").map(([, n]) => n);
+  return mal.length ? `Não consegui ler: ${mal.join(", ")}.` : "";
+}
+const voltar = `<button class="volta" data-sub="">‹ Tudo</button>`;
+
+function subSemana() {
+  const D = estado.dados; if (!D) return "<main></main>";
+  return `<main>${voltar}<h2 style="margin:0">A semana</h2><div class="lista">${D.dias.map(d => {
+    const t = d.turno ? `${d.turno.nome.replace("Turno da ", "")} ${d.turno.inicio}–${d.turno.fim}` : "Folga";
+    const ev = d.eventos.length ? ` · ${d.eventos.length} atividade${d.eventos.length > 1 ? "s" : ""}` : "";
+    return `<button class="linha" data-abrir="${d.data}"><span class="t">${esc(rotuloData(d.data))}<small>${esc(t + ev)}</small></span>${d.miudos?.comigo ? `<span style="color:var(--lar);font-size:12px;font-weight:700">MIÚDOS</span>` : ""}</button>`;
+  }).join("")}</div></main>`;
+}
+function subFilhos() {
+  const D = estado.dados; if (!D) return "<main></main>";
+  const blocos = D.dias.map(d => d.eventosTodos.length ? `<div class="rot">${esc(rotuloData(d.data))}${d.miudos?.comigo === false ? " · com a mãe" : ""}</div><div class="lista">${d.eventosTodos.map(e => `<div class="ev"><span class="hh">${esc(e.ini)}</span><span style="flex:1"><b style="color:${esc(e.cor)}">${esc(e.nome)}</b> ${esc(e.titulo)}${e.local ? `<br><small style="color:var(--mut)">${esc(e.local)}</small>` : ""}</span></div>`).join("")}</div>` : "").join("");
+  return `<main>${voltar}<h2 style="margin:0">Filhos</h2>${blocos || `<div class="vazio">Sem atividades nos próximos dias.</div>`}
+  <label class="linha" style="cursor:pointer"><span class="t">Mostrar também as aulas</span><input type="checkbox" id="escola" ${D.prefs?.mostrarEscola ? "checked" : ""} style="width:22px;height:22px"></label></main>`;
+}
+function subDinheiro() {
+  const D = estado.dados; if (!D) return "<main></main>";
+  const x = D.dinheiro || {};
+  const cred = D.creditos || [], obj = D.objetivos || [];
+  return `<main>${voltar}<h2 style="margin:0">Dinheiro</h2>
+    ${x.temRendimento ? `<div class="cartao"><small style="color:var(--mut);font-size:12px">Podes gastar hoje</small><div class="grande">${esc(euros2(x.podesHoje))}</div><small style="color:var(--mut);font-size:13px">${esc(euros2(x.porDia))} por dia até ao fim do mês · ${x.diasRestantes} dias</small></div>` : `<div class="info">Ainda não há vencimento deste mês no Finance Control.</div>`}
+    <div class="lista">
+      <div class="linha"><span class="t">Vencimento que conta para este mês</span><span class="v">${esc(euros2(x.rendimento))}</span></div>
+      <div class="linha"><span class="t">Despesas fixas</span><span class="v">−${esc(euros2(x.fixas))}</span></div>
+      <div class="linha"><span class="t">Prestações de créditos</span><span class="v">−${esc(euros2(x.creditos))}</span></div>
+      <div class="linha"><span class="t">Poupança planeada</span><span class="v">−${esc(euros2(x.poupanca))}</span></div>
+      <div class="linha"><span class="t">Gasto este mês<small>MB WAY pelo atalho + extratos importados</small></span><span class="v">−${esc(euros2(x.gastoMes))}</span></div>
+      <div class="linha"><span class="t"><b>Livre até ao fim do mês</b></span><span class="v" style="color:var(--lima)">${esc(euros2(x.livreMes))}</span></div>
+    </div>
+    <form id="fGasto" class="cartao" style="display:flex;flex-direction:column;gap:10px">
+      <b>Registar um gasto</b>
+      <div class="grelha"><label class="campo">Valor (€)<input type="text" id="gValor" inputmode="decimal" placeholder="0,00" required></label><label class="campo">Nota<input type="text" id="gNota" placeholder="opcional"></label></div>
+      <button class="botao" type="submit">Registar no Finance Control</button><div id="gMsg" role="status" style="font-size:13px;color:var(--mut)"></div>
+    </form>
+    ${cred.length ? `<div class="rot">Créditos</div><div class="lista">${cred.map(c => `<div class="linha"><span class="t">${esc(c.nome)}<small>${esc(euros2(c.prestacao))}/mês${c.dia ? ` · dia ${c.dia}` : ""}${c.mesesFalta ? ` · faltam ${c.mesesFalta} meses` : ""}</small>${c.pago != null ? `<div class="barra"><i style="width:${(c.pago * 100).toFixed(1)}%"></i></div>` : ""}</span><span class="v">${c.pago != null ? Math.round(c.pago * 100) + " %" : ""}</span></div>`).join("")}</div>` : ""}
+    ${obj.length ? `<div class="rot">Poupança</div><div class="lista">${obj.map(o => `<div class="linha"><span class="t">${esc(o.nome)}<small>${esc(euros(o.atual))} de ${esc(euros(o.alvo))}</small>${o.pct != null ? `<div class="barra"><i style="width:${(o.pct * 100).toFixed(1)}%"></i></div>` : ""}</span><span class="v">${o.pct != null ? Math.round(o.pct * 100) + " %" : ""}</span></div>`).join("")}</div>` : ""}
+  </main>`;
+}
+function subMiudos() {
+  const m = { ...(estado.dados?.prefs?.miudos || {}) };
+  const S = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  return `<main>${voltar}<h2 style="margin:0">Dias com os miúdos</h2>
+  <form id="fMiudos" style="display:flex;flex-direction:column;gap:12px">
+    <label class="campo">Como funciona
+      <select id="mModo"><option value="nao"${m.modo === "nao" ? " selected" : ""}>Ainda não defini</option><option value="alternadas"${m.modo === "alternadas" ? " selected" : ""}>Semanas alternadas (ou outro ciclo)</option><option value="dias"${m.modo === "dias" ? " selected" : ""}>Sempre nos mesmos dias da semana</option></select></label>
+    <div id="mAlt" ${m.modo === "alternadas" ? "" : "hidden"} style="display:flex;flex-direction:column;gap:12px">
+      <label class="campo">Um dia em que começa um período teu<input type="date" id="mInicio" value="${esc(m.inicio || "")}"></label>
+      <div class="grelha"><label class="campo">Dias seguidos contigo<input type="number" id="mComigo" min="1" max="55" value="${esc(m.comigo || 7)}"></label><label class="campo">Ciclo total (dias)<input type="number" id="mCiclo" min="2" max="56" value="${esc(m.ciclo || 14)}"></label></div>
+      <small style="color:var(--mut)">Semana sim, semana não: 7 dias contigo num ciclo de 14.</small>
+    </div>
+    <div id="mDias" ${m.modo === "dias" ? "" : "hidden"}><div class="dias7">${S.map((s, i) => `<button type="button" data-wd="${i}" aria-pressed="${(m.diasSemana || []).includes(i)}">${s}</button>`).join("")}</div></div>
+    <button class="botao" type="submit">Guardar</button><div id="mMsg" role="status" style="font-size:13px;color:var(--mut)"></div>
+  </form>
+  <div class="rot">Próximos dias (toca para trocar só esse dia)</div>
+  <div class="lista">${(estado.dados?.dias || []).map(d => `<button class="linha" data-excecao="${d.data}"><span class="t">${esc(rotuloData(d.data))}</span><span class="v" style="color:${d.miudos?.comigo ? "var(--lar)" : "var(--mut)"}">${d.miudos?.comigo ? "Contigo" : d.miudos?.comigo === false ? "Com a mãe" : "—"}</span></button>`).join("")}</div>
+  </main>`;
+}
+function subDefinicoes() {
+  const t = estado.dados?.prefs?.treino || {};
+  return `<main>${voltar}<h2 style="margin:0">Definições</h2>
+  <form id="fTreino" class="cartao" style="display:flex;flex-direction:column;gap:10px">
+    <b>Treino</b><small style="color:var(--mut)">Em dia de turno da manhã ou da noite treinas à tarde; em turno da tarde ou folga, de manhã.</small>
+    <div class="grelha"><label class="campo">De manhã<input type="time" id="tManha" value="${esc(t.manha || "10:00")}"></label><label class="campo">À tarde<input type="time" id="tTarde" value="${esc(t.tarde || "15:00")}"></label></div>
+    <label class="campo">Duração (min)<input type="number" id="tDur" min="15" max="240" value="${esc(t.duracao || 60)}"></label>
+    <button class="botao" type="submit">Guardar</button><div id="tMsg" role="status" style="font-size:13px;color:var(--mut)"></div>
+  </form>
+  <div class="lista">
+    <button class="linha" id="bAtualizar"><span class="t">Atualizar agora</span></button>
+    <button class="linha" id="bSair"><span class="t" style="color:var(--ver)">Sair neste aparelho</span></button>
+  </div>
+  <p style="font-size:12px;color:var(--mut)">Os dados vêm da app Vencimento (turnos), do dia. (horas dos turnos, tarefas, prazos), da Os Meus Filhos (atividades) e do Finance Control (dinheiro). O Hoje só os lê; o único registo que faz é o gasto do atalho, no Finance Control.</p>
+  </main>`;
+}
+function subAtalho() {
+  const tok = estado.tokenAtalho;
+  return `<main>${voltar}<h2 style="margin:0">Atalho do MB WAY</h2>
+  <p style="margin:0;color:var(--txt2);font-size:14px;line-height:1.5">Quando fechas a app MB WAY, o iPhone pergunta quanto gastaste e regista no Finance Control. Configura-se uma vez.</p>
+  <div class="cartao" style="display:flex;flex-direction:column;gap:10px">
+    <b>1. Gerar a chave do atalho</b>
+    ${tok ? `<small style="color:var(--mut)">Copia esta chave agora: por segurança não volta a aparecer.</small><pre class="token">${esc(tok)}</pre>` : `<small style="color:var(--mut)">Gerar uma chave nova desliga a anterior.</small>`}
+    <button class="botao ${tok ? "sec" : ""}" id="bToken">${tok ? "Gerar outra" : "Gerar chave"}</button>
+  </div>
+  <div class="cartao"><b>2. Criar o atalho no iPhone</b>
+  <ol class="passos">
+    <li>Abre a app <b>Atalhos</b> › <b>Novo atalho</b> e chama-lhe "Gasto MB WAY".</li>
+    <li>Junta <b>Pedir entrada</b>: tipo <i>Número</i>, pergunta "Quanto gastaste?".</li>
+    <li>Junta <b>Obter conteúdo do URL</b>: URL <code>${esc(location.origin)}/api/gasto</code>, método <b>POST</b>.</li>
+    <li>Em <b>Cabeçalhos</b>: <code>Authorization</code> = <code>Bearer</code> + espaço + a chave do passo 1.</li>
+    <li>Em <b>Corpo do pedido</b>: <i>JSON</i>, campo <code>valor</code> = <i>Entrada fornecida</i>.</li>
+    <li>(Opcional) Junta <b>Mostrar notificação</b> "Gasto registado".</li>
+  </ol></div>
+  <div class="cartao"><b>3. Correr sozinho ao fechar o MB WAY</b>
+  <ol class="passos">
+    <li>Atalhos › separador <b>Automatização</b> › <b>Nova automatização</b> › <b>App</b>.</li>
+    <li>Escolhe <b>MB WAY</b>, marca <b>Está fechada</b> e desmarca "Está aberta".</li>
+    <li>Escolhe <b>Executar imediatamente</b> e o atalho "Gasto MB WAY".</li>
+  </ol>
+  <small style="color:var(--mut)">Se fechares o MB WAY sem pagar, deixa o valor vazio e cancela.</small></div>
+  </main>`;
+}
+
+/* ---------- desenhar e eventos ---------- */
+function desenhar() {
+  const app = $("#app");
+  if (!estado.token) { app.innerHTML = vistaEntrar(); ligarEntrar(); return; }
+  const corpo = estado.vista === "tudo" ? vistaTudo() : vistaHoje();
+  app.innerHTML = corpo + `<nav aria-label="Separadores"><button data-vista="hoje" ${estado.vista === "hoje" ? 'aria-current="page"' : ""}>Hoje</button><button data-vista="tudo" ${estado.vista === "tudo" ? 'aria-current="page"' : ""}>Tudo</button></nav>`;
+  ligar();
+}
+function ligarEntrar() {
+  const f = $("#fEntrar"); if (!f) return;
+  setTimeout(() => $("#codigo")?.focus(), 50);
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const c = $("#codigo").value, c2 = $("#codigo2")?.value;
+    if (c2 != null && c !== c2) { $("#erroEntrar").textContent = "Os códigos não são iguais."; return; }
+    try {
+      const r = await pedir("/api/entrar", { method: "POST", body: JSON.stringify({ codigo: c, dispositivo: navigator.userAgent.slice(0, 80) }) });
+      estado.token = r.token; LS.set("token", r.token); estado.erro = ""; desenhar(); atualizar();
+    } catch (e) { $("#erroEntrar").textContent = e.message; }
+  };
+}
+async function guardarPrefs(parcial, msgSel) {
+  try {
+    const r = await pedir("/api/prefs", { method: "PUT", body: JSON.stringify(parcial) });
+    if (estado.dados) estado.dados.prefs = r.prefs;
+    if (msgSel && $(msgSel)) $(msgSel).textContent = "Guardado.";
+    await atualizar();
+  } catch (e) { if (msgSel && $(msgSel)) $(msgSel).textContent = e.message; }
+}
+function ligar() {
+  document.querySelectorAll("[data-vista]").forEach(b => b.onclick = () => { estado.vista = b.dataset.vista; estado.sub = null; if (b.dataset.vista === "hoje") estado.diaSel = null; desenhar(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { estado.sub = b.dataset.sub || null; estado.tokenAtalho = null; desenhar(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { estado.vista = "tudo"; estado.sub = b.dataset.ir; desenhar(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { estado.diaSel = b.dataset.dia || null; desenhar(); });
+  document.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => { estado.vista = "hoje"; estado.sub = null; estado.diaSel = b.dataset.abrir === agoraLisboa().data ? null : b.dataset.abrir; desenhar(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-resolver]").forEach(b => b.onclick = () => {
+    const id = b.dataset.resolver, s = LS.get("resolvidos", []);
+    s.push(id); LS.set("resolvidos", s.slice(-300));
+    enviar("/api/resolver", "POST", { id });
+    desenhar();
+  });
+  const fT = $("#fTreino"); if (fT) fT.onsubmit = ev => { ev.preventDefault(); guardarPrefs({ treino: { manha: $("#tManha").value, tarde: $("#tTarde").value, duracao: Number($("#tDur").value) } }, "#tMsg"); };
+  const esc2 = $("#escola"); if (esc2) esc2.onchange = () => guardarPrefs({ mostrarEscola: esc2.checked });
+  const fM = $("#fMiudos");
+  if (fM) {
+    $("#mModo").onchange = () => { $("#mAlt").hidden = $("#mModo").value !== "alternadas"; $("#mDias").hidden = $("#mModo").value !== "dias"; };
+    document.querySelectorAll("[data-wd]").forEach(b => b.onclick = () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true"));
+    fM.onsubmit = ev => {
+      ev.preventDefault();
+      const atual = estado.dados?.prefs?.miudos || {};
+      guardarPrefs({ miudos: { ...atual, modo: $("#mModo").value, inicio: $("#mInicio").value, comigo: Number($("#mComigo").value), ciclo: Number($("#mCiclo").value), diasSemana: [...document.querySelectorAll("[data-wd][aria-pressed=true]")].map(b => Number(b.dataset.wd)) } }, "#mMsg");
+    };
+  }
+  document.querySelectorAll("[data-excecao]").forEach(b => b.onclick = () => {
+    const d = estado.dados.dias.find(x => x.data === b.dataset.excecao); if (!d) return;
+    const atual = estado.dados.prefs.miudos || {};
+    const exc = { ...(atual.excecoes || {}) }; exc[d.data] = !d.miudos?.comigo;
+    guardarPrefs({ miudos: { ...atual, excecoes: exc } });
+  });
+  const fG = $("#fGasto");
+  if (fG) fG.onsubmit = async ev => {
+    ev.preventDefault();
+    try { await pedir("/api/gasto", { method: "POST", body: JSON.stringify({ valor: $("#gValor").value, nota: $("#gNota").value }) }); $("#gMsg").textContent = "Registado."; fG.reset(); atualizar(); }
+    catch (e) { $("#gMsg").textContent = e.message; }
+  };
+  const bT = $("#bToken"); if (bT) bT.onclick = async () => { try { const r = await pedir("/api/token-atalho", { method: "POST", body: "{}" }); estado.tokenAtalho = r.token; desenhar(); } catch (e) { alertaSuave(e.message); } };
+  const bA = $("#bAtualizar"); if (bA) bA.onclick = () => atualizar();
+  const bS = $("#bSair"); if (bS) bS.onclick = async () => { try { await pedir("/api/sair", { method: "POST", body: "{}" }); } catch {} sairLocal(); };
+}
+function alertaSuave(m) { estado.erro = m; desenhar(); }
+
+/* ---------- arranque ---------- */
+async function arrancar() {
+  if (!estado.token) {
+    try { const r = await pedir("/api/estado"); estado.temCodigo = r.temCodigo; } catch { estado.temCodigo = true; }
+    desenhar(); return;
+  }
+  desenhar(); atualizar();
+}
+addEventListener("online", () => { estado.offline = false; atualizar(); });
+addEventListener("offline", () => { estado.offline = true; desenhar(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) atualizar(); });
+setInterval(() => { if (!document.hidden && estado.vista === "hoje") desenhar(); }, 60e3);
+setInterval(() => { if (!document.hidden) atualizar(); }, 15 * 60e3);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+arrancar();
+</script>
+</body>
+</html>

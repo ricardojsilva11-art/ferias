@@ -1,0 +1,44 @@
+# Worker "hoje" — serve a app Hoje e junta os dados do dia das outras apps.
+# O deploy é feito pelo GitHub Actions (.github/workflows/hoje.yml, na raiz do repositório ferias) ou com `npm run deploy` dentro da pasta hoje/.
+# As bases das outras apps são lidas só com SELECT. A única escrita fora da base "hoje"
+# é o registo de gastos do atalho do MB WAY na tabela variable_expenses do Finance Control.
+name = "hoje"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+rules = [
+  { type = "Text", globs = ["**/*.html", "**/*.webmanifest", "**/sw.js"], fallthrough = false },
+  { type = "Data", globs = ["**/*.png"], fallthrough = false }
+]
+
+# Base própria: definições, sessões e pendentes resolvidos
+[[d1_databases]]
+binding = "HOJE"
+database_name = "hoje"
+database_id = "fd99afaf-e4e0-46bc-b6be-6754f07ac76c"
+
+# App Vencimento: escala de turnos (só leitura)
+[[d1_databases]]
+binding = "VENC"
+database_name = "vencimento"
+database_id = "2d0abc35-f5b6-4212-96ed-92a6d4d8b5a8"
+
+# App dia.: horas dos turnos, tarefas, prazos, assinaturas (só leitura)
+[[d1_databases]]
+binding = "DIA"
+database_name = "dia"
+database_id = "e2692b96-58de-4280-99d9-c6a40cbd4f4e"
+
+# App Os Meus Filhos: atividades e férias escolares (só leitura)
+[[d1_databases]]
+binding = "FILHOS"
+database_name = "filhos"
+database_id = "b5c54d59-66dd-4e6a-adc4-6a2b606492e2"
+
+# Finance Control: rendimento, fixas, créditos, gastos, poupança
+# (leitura; escrita só de novos gastos vindos do atalho)
+[[d1_databases]]
+binding = "FIN"
+database_name = "finance"
+database_id = "737f2971-b5d5-41e4-a4f2-a392d46d4b00"

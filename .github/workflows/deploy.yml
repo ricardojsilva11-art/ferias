@@ -9,6 +9,9 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "hoje/**"
+      - ".github/workflows/hoje.yml"
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
