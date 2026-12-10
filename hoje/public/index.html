@@ -350,32 +350,34 @@ function subDefinicoes() {
 }
 function subAtalho() {
   const tok = estado.tokenAtalho;
+  const urlAtalho = tok ? `${location.origin}/api/gasto?chave=${tok}&valor=` : "";
   return `<main>${voltar}<h2 style="margin:0">Atalho do MB WAY</h2>
   <p style="margin:0;color:var(--txt2);font-size:14px;line-height:1.5">Quando fechas a app MB WAY, o iPhone pergunta quanto gastaste e regista no Finance Control. Configura-se uma vez.</p>
   <div class="cartao" style="display:flex;flex-direction:column;gap:10px">
-    <b>1. Gerar a chave do atalho</b>
-    ${tok ? `<small style="color:var(--mut)">Copia esta chave agora: por segurança não volta a aparecer.</small><pre class="token">${esc(tok)}</pre>` : `<small style="color:var(--mut)">Gerar uma chave nova desliga a anterior.</small>`}
-    <button class="botao ${tok ? "sec" : ""}" id="bToken">${tok ? "Gerar outra" : "Gerar chave"}</button>
+    <b>1. Copiar o endereço do atalho</b>
+    ${tok ? `<small style="color:var(--mut)">Copia-o agora: por segurança a chave não volta a aparecer.</small><pre class="token" id="urlAtalho">${esc(urlAtalho)}</pre><button class="botao" id="bCopiar">Copiar endereço</button>` : `<small style="color:var(--mut)">Gerar um endereço novo desliga o anterior.</small>`}
+    <button class="botao ${tok ? "sec" : ""}" id="bToken">${tok ? "Gerar outro" : "Gerar endereço"}</button>
   </div>
-  <div class="cartao"><b>2. Criar o atalho no iPhone</b>
+  <div class="cartao"><b>2. Criar o atalho</b>
   <ol class="passos">
-    <li>Abre a app <b>Atalhos</b> › <b>Novo atalho</b> e chama-lhe "Gasto MB WAY".</li>
-    <li>Junta <b>Pedir entrada</b>: tipo <i>Número</i>, pergunta "Quanto gastaste?".</li>
-    <li>Junta <b>Obter conteúdo do URL</b>: URL <code>${esc(location.origin)}/api/gasto</code>, método <b>POST</b>.</li>
-    <li>Em <b>Cabeçalhos</b>: <code>Authorization</code> = <code>Bearer</code> + espaço + a chave do passo 1.</li>
-    <li>Em <b>Corpo do pedido</b>: <i>JSON</i>, campo <code>valor</code> = <i>Entrada fornecida</i>.</li>
-    <li>(Opcional) Junta <b>Mostrar notificação</b> "Gasto registado".</li>
+    <li>Abre a app <b>Atalhos</b>, toca em <b>+</b> e dá-lhe o nome "Gasto MB WAY".</li>
+    <li>Toca em <b>Adicionar ação</b>, procura <b>Pedir entrada</b> e junta-a. Toca em "Texto" e muda para <b>Número</b>; em "Pergunta" escreve "Quanto gastaste?".</li>
+    <li>Procura <b>Obter conteúdo do URL</b> e junta-a por baixo.</li>
+    <li>Toca no URL azul, apaga-o e cola o endereço do passo 1 (acaba em <code>valor=</code>).</li>
+    <li>Com o cursor no fim do endereço, toca em <b>Entrada fornecida</b> na barra por cima do teclado, para o valor ficar colado ao fim.</li>
+    <li>Toca na setinha <b>›</b> da ação, muda <b>Método</b> de GET para <b>POST</b>. Não é preciso mais nada.</li>
+    <li>Toca em <b>OK</b>. Experimenta com ▶: escreve 0,01 e confirma no Finance Control (podes apagar esse gasto depois).</li>
   </ol></div>
   <div class="cartao"><b>3. Correr sozinho ao fechar o MB WAY</b>
   <ol class="passos">
-    <li>Atalhos › separador <b>Automatização</b> › <b>Nova automatização</b> › <b>App</b>.</li>
-    <li>Escolhe <b>MB WAY</b>, marca <b>Está fechada</b> e desmarca "Está aberta".</li>
-    <li>Escolhe <b>Executar imediatamente</b> e o atalho "Gasto MB WAY".</li>
+    <li>Em Atalhos, separador <b>Automatização</b>, toca em <b>+</b> (ou "Nova automatização") e escolhe <b>App</b>.</li>
+    <li>Em "App", escolhe <b>MB WAY</b>. Marca <b>Está fechada</b> e desmarca "Está aberta".</li>
+    <li>Escolhe <b>Executar imediatamente</b> e toca em <b>Seguinte</b>.</li>
+    <li>Escolhe o atalho <b>Gasto MB WAY</b>.</li>
   </ol>
-  <small style="color:var(--mut)">Se fechares o MB WAY sem pagar, deixa o valor vazio e cancela.</small></div>
+  <small style="color:var(--mut)">Se fechares o MB WAY sem pagar, cancela a pergunta.</small></div>
   </main>`;
 }
-
 /* ---------- desenhar e eventos ---------- */
 function desenhar() {
   const app = $("#app");
@@ -442,6 +444,7 @@ function ligar() {
     catch (e) { $("#gMsg").textContent = e.message; }
   };
   const bT = $("#bToken"); if (bT) bT.onclick = async () => { try { const r = await pedir("/api/token-atalho", { method: "POST", body: "{}" }); estado.tokenAtalho = r.token; desenhar(); } catch (e) { alertaSuave(e.message); } };
+  const bC = $("#bCopiar"); if (bC) bC.onclick = async () => { try { await navigator.clipboard.writeText($("#urlAtalho").textContent); bC.textContent = "Copiado"; } catch { const r = document.createRange(); r.selectNodeContents($("#urlAtalho")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); bC.textContent = "Seleccionado: usa Copiar"; } };
   const bA = $("#bAtualizar"); if (bA) bA.onclick = () => atualizar();
   const bS = $("#bSair"); if (bS) bS.onclick = async () => { try { await pedir("/api/sair", { method: "POST", body: "{}" }); } catch {} sairLocal(); };
 }

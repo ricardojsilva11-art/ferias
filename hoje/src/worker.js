@@ -50,8 +50,8 @@ async function preparar(env) {
 async function lerCfg(env, k) { const r = await env.HOJE.prepare("SELECT v FROM cfg WHERE k = ?1").bind(k).first(); return r ? JSON.parse(r.v) : null; }
 async function gravarCfg(env, k, v) { await env.HOJE.prepare("INSERT INTO cfg (k, v, upd) VALUES (?1, ?2, ?3) ON CONFLICT(k) DO UPDATE SET v = excluded.v, upd = excluded.upd").bind(k, JSON.stringify(v), Date.now()).run(); }
 
-async function sessao(req, env, tipos = ["app"]) {
-  const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/);
+async function sessao(req, env, tipos = ["app"], chaveUrl = "") {
+  const m = (req.headers.get("Authorization") || "").match(/^Bearer ([a-f0-9]{64})$/) || (/^[a-f0-9]{64}$/.test(chaveUrl) ? [null, chaveUrl] : null);
   if (!m) throw new Erro(401, "Sessão em falta.");
   const id = await sha256(m[1]);
   const s = await env.HOJE.prepare("SELECT tipo, visto FROM sessoes WHERE id = ?1").bind(id).first();
@@ -223,8 +223,12 @@ async function api(req, env, url) {
   }
 
   if (p === "/api/gasto" && m === "POST") {
-    await sessao(req, env, ["app", "atalho"]);
-    return json(await registarGasto(env, await lerCorpo(req)));
+    // o atalho do iPhone pode mandar a chave e o valor no próprio endereço (?chave=…&valor=…)
+    await sessao(req, env, ["app", "atalho"], url.searchParams.get("chave") || "");
+    const corpo = await lerCorpo(req);
+    if (corpo.valor == null || corpo.valor === "") corpo.valor = url.searchParams.get("valor");
+    if (!corpo.nota && url.searchParams.get("nota")) corpo.nota = url.searchParams.get("nota");
+    return json(await registarGasto(env, corpo));
   }
 
   await sessao(req, env);
