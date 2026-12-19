@@ -90,3 +90,36 @@ assert.equal(somaDias("2026-12-31", 1), "2027-01-01");
   assert.equal(dinheiro(ctxT, "2026-12-10").gastoMes, din.gastoMes);
 }
 console.log("Todos os testes passaram.");
+
+// ---------- segurança do acesso ----------
+import { registarFalha, estaBloqueado, FALHAS_ZERO, problemaCodigoNovo, codigoFraco, sessaoExpirada, normalizarFalhas } from "../src/seguranca.js";
+{
+  const t0 = 1_000_000_000_000;
+  let f = FALHAS_ZERO;
+  for (let i = 0; i < 4; i++) f = registarFalha(f, t0);
+  assert.equal(estaBloqueado(f, t0), false, "4 falhas ainda não bloqueiam");
+  f = registarFalha(f, t0);
+  assert.equal(estaBloqueado(f, t0), true, "5.ª falha bloqueia");
+  assert.equal(f.ate - t0, 15 * 60e3, "1.º bloqueio 15 min");
+  for (let i = 0; i < 5; i++) f = registarFalha(f, t0);
+  assert.equal(f.ate - t0, 30 * 60e3, "2.º bloqueio 30 min");
+  for (let k = 0; k < 10; k++) for (let i = 0; i < 5; i++) f = registarFalha(f, t0);
+  assert.equal(f.ate - t0, 24 * 3600e3, "teto de 24 h");
+  assert.deepEqual(normalizarFalhas({ n: 3, ate: 0 }), { n: 3, nivel: 0, ate: 0 }, "formato antigo");
+  // um PIN de 4 dígitos passa a precisar de anos: no 1.º dia só há ~35 tentativas
+  let g = FALHAS_ZERO, t = t0, tent = 0;
+  while (t < t0 + 864e5) { if (estaBloqueado(g, t)) { t = g.ate; continue; } g = registarFalha(g, t); tent++; }
+  assert.ok(tent <= 40, "tentativas no 1.º dia: " + tent);
+
+  assert.ok(problemaCodigoNovo("1234"));
+  assert.ok(problemaCodigoNovo("12345678"));
+  assert.ok(problemaCodigoNovo("abcdefgh"), "só letras");
+  assert.ok(problemaCodigoNovo("xx12345678yy"), "sequência óbvia");
+  assert.equal(problemaCodigoNovo("Gabriel2015!"), null);
+  assert.equal(codigoFraco("2468"), true);
+  assert.equal(codigoFraco("noah7afonso3"), false);
+  assert.equal(sessaoExpirada("app", t0 - 91 * 864e5, t0), true);
+  assert.equal(sessaoExpirada("app", t0 - 10 * 864e5, t0), false);
+  assert.equal(sessaoExpirada("atalho", t0 - 200 * 864e5, t0), false);
+}
+console.log("segurança: ok");

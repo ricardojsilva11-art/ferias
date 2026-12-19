@@ -34,7 +34,15 @@ Os gastos são os registados no Finance Control (atalho do MB WAY ou à mão) ma
 
 ## API
 
-- `GET /api/estado` · `POST /api/entrar {codigo}` → `{token}` (o primeiro código escolhido fica a ser o código da app)
+- `GET /api/estado` · `POST /api/entrar {codigo}` → `{token, codigoFraco}` (o primeiro código escolhido fica a ser o código da app; tem de ter 8+ caracteres com letras e números)
+- `GET /api/seguranca` → `{codigoFraco, sessoes}` · `POST /api/codigo {atual, novo}` (muda o código e termina as sessões dos outros aparelhos) · `POST /api/sair-todos`
+
+### Segurança do acesso
+
+- Bloqueio progressivo: a cada 5 códigos errados seguidos a entrada fica bloqueada 15 min, depois 30 min, 1 h… até 24 h (regras em `src/seguranca.js`, testadas em `scripts/test.mjs`).
+- Um código antigo que não cumpra as regras continua a funcionar, mas a app mostra um aviso e o formulário para o mudar em Tudo › Definições.
+- As sessões da app caem ao fim de 90 dias sem uso; a chave do atalho do MB WAY ao fim de 1 ano sem uso.
+- Pedidos com mais de 64 KB são recusados; todas as respostas levam cabeçalhos de segurança (HSTS, CSP na página, `nosniff`, `frame-ancestors 'none'`).
 - `GET /api/hoje` → resumo dos próximos 8 dias
 - `PUT /api/prefs` · `POST /api/resolver {id}` · `POST /api/token-atalho` · `POST /api/sair`
 - `POST /api/gasto {valor, nota?}` com `Authorization: Bearer <chave do atalho>` → regista no Finance Control

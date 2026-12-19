@@ -98,7 +98,7 @@ const SEMANA_CURTA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 let estado = {
-  token: LS.get("token"), dados: LS.get("dados"), vista: "hoje", diaSel: null, sub: null,
+  token: LS.get("token"), dados: LS.get("dados"), codigoFraco: LS.get("codigoFraco", false), vista: "hoje", diaSel: null, sub: null,
   offline: !navigator.onLine, aCarregar: false, erro: "", fila: LS.get("fila", [])
 };
 
@@ -145,7 +145,7 @@ function enviar(caminho, metodo, corpo) {
   estado.fila.push({ caminho, metodo, corpo }); LS.set("fila", estado.fila);
   esvaziarFila().catch(() => {});
 }
-function sairLocal() { estado.token = null; LS.del("token"); LS.del("dados"); estado.dados = null; desenhar(); }
+function sairLocal() { estado.token = null; LS.del("token"); LS.del("dados"); LS.del("codigoFraco"); estado.codigoFraco = false; estado.dados = null; desenhar(); }
 
 /* ---------- dia mostrado ---------- */
 function diaDe(data) { return estado.dados?.dias?.find(x => x.data === data) || null; }
@@ -210,8 +210,8 @@ function vistaEntrar() {
     <h1>Hoje</h1>
     <p style="margin:0;color:var(--txt2)">${primeira ? "Primeira vez: escolhe um código para proteger a app. Vais usá-lo em cada aparelho." : "Escreve o teu código para entrar."}</p>
     <form id="fEntrar" style="display:flex;flex-direction:column;gap:12px">
-      <label class="campo">Código<input type="password" id="codigo" autocomplete="current-password" inputmode="numeric" minlength="4" required></label>
-      ${primeira ? `<label class="campo">Repetir o código<input type="password" id="codigo2" inputmode="numeric" minlength="4" required></label>` : ""}
+      <label class="campo">Código<input type="password" id="codigo" autocomplete="${primeira ? "new-password" : "current-password"}" ${primeira ? 'minlength="8"' : ""} maxlength="128" required></label>
+      ${primeira ? `<small style="color:var(--mut)">Pelo menos 8 caracteres, com letras e números.</small><label class="campo">Repetir o código<input type="password" id="codigo2" autocomplete="new-password" minlength="8" maxlength="128" required></label>` : ""}
       <button class="botao" type="submit">${primeira ? "Criar código e entrar" : "Entrar"}</button>
       <div class="erro" id="erroEntrar" role="alert">${esc(estado.erro)}</div>
     </form></div>`;
@@ -238,6 +238,7 @@ function vistaHoje() {
     ${amanha ? `<div class="seg" role="group" aria-label="Dia"><button data-dia="" aria-pressed="${eHoje}">Hoje</button><button data-dia="${amanha.data}" aria-pressed="${alvo === amanha.data}">Amanhã</button></div>` : ""}
     ${estado.offline || antigo ? `<div class="info">${estado.offline ? "Sem rede." : ""} Dados de ${esc(new Date(D.gerado).toLocaleString("pt-PT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}.</div>` : ""}
     ${estado.erro ? `<div class="info aviso">${esc(estado.erro)}</div>` : ""}
+    ${estado.codigoFraco ? `<button class="info aviso" data-ir="definicoes" style="all:unset;cursor:pointer;display:block;background:var(--lar);color:#1F1300;border-radius:14px;padding:10px 14px;font-size:13px;font-weight:600">O teu código de acesso é fraco. Toca aqui para o mudar →</button>` : ""}
     ${d.miudos?.comigo ? `<div class="faixa"><div class="av"><span>A</span><span>N</span><span>G</span></div><div><b>Os miúdos estão contigo</b><small>${esc(d.miudos.ate || "")}</small></div></div>` : ""}
     ${d.miudos?.comigo == null && D.prefs?.miudos?.modo === "nao" && eHoje ? `<button class="info" data-ir="miudos" style="all:unset;cursor:pointer;background:var(--card);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--txt2)">Diz à app em que dias tens os miúdos →</button>` : ""}
     ${d.pausaEscolar ? `<div class="info">${esc(d.pausaEscolar)}</div>` : ""}
@@ -341,7 +342,16 @@ function subDefinicoes() {
     <label class="campo">Duração (min)<input type="number" id="tDur" min="15" max="240" value="${esc(t.duracao || 60)}"></label>
     <button class="botao" type="submit">Guardar</button><div id="tMsg" role="status" style="font-size:13px;color:var(--mut)"></div>
   </form>
+  <form id="fCodigo" class="cartao" style="display:flex;flex-direction:column;gap:10px">
+    <b>Código de acesso</b>
+    <small style="color:var(--mut)">${estado.codigoFraco ? "O código atual é fraco: quem o adivinhar vê as tuas finanças, a escala e os filhos. " : ""}Pelo menos 8 caracteres, com letras e números. Os outros aparelhos terão de voltar a entrar.</small>
+    <label class="campo">Código atual<input type="password" id="cAtual" autocomplete="current-password" maxlength="128" required></label>
+    <label class="campo">Código novo<input type="password" id="cNovo" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+    <label class="campo">Repetir o código novo<input type="password" id="cNovo2" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+    <button class="botao" type="submit">Mudar código</button><div id="cMsg" role="status" style="font-size:13px;color:var(--mut)"></div>
+  </form>
   <div class="lista">
+    <button class="linha" id="bSairTodos"><span class="t">Terminar sessão nos outros aparelhos</span></button>
     <button class="linha" id="bAtualizar"><span class="t">Atualizar agora</span></button>
     <button class="linha" id="bSair"><span class="t" style="color:var(--ver)">Sair neste aparelho</span></button>
   </div>
@@ -395,7 +405,9 @@ function ligarEntrar() {
     if (c2 != null && c !== c2) { $("#erroEntrar").textContent = "Os códigos não são iguais."; return; }
     try {
       const r = await pedir("/api/entrar", { method: "POST", body: JSON.stringify({ codigo: c, dispositivo: navigator.userAgent.slice(0, 80) }) });
-      estado.token = r.token; LS.set("token", r.token); estado.erro = ""; desenhar(); atualizar();
+      estado.token = r.token; LS.set("token", r.token); estado.erro = "";
+      estado.codigoFraco = !!r.codigoFraco; LS.set("codigoFraco", estado.codigoFraco);
+      desenhar(); atualizar();
     } catch (e) { $("#erroEntrar").textContent = e.message; }
   };
 }
@@ -445,6 +457,18 @@ function ligar() {
   };
   const bT = $("#bToken"); if (bT) bT.onclick = async () => { try { const r = await pedir("/api/token-atalho", { method: "POST", body: "{}" }); estado.tokenAtalho = r.token; desenhar(); } catch (e) { alertaSuave(e.message); } };
   const bC = $("#bCopiar"); if (bC) bC.onclick = async () => { try { await navigator.clipboard.writeText($("#urlAtalho").textContent); bC.textContent = "Copiado"; } catch { const r = document.createRange(); r.selectNodeContents($("#urlAtalho")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); bC.textContent = "Seleccionado: usa Copiar"; } };
+  const fC = $("#fCodigo");
+  if (fC) fC.onsubmit = async ev => {
+    ev.preventDefault();
+    const msg = $("#cMsg");
+    if ($("#cNovo").value !== $("#cNovo2").value) { msg.textContent = "Os códigos novos não são iguais."; return; }
+    try {
+      await pedir("/api/codigo", { method: "POST", body: JSON.stringify({ atual: $("#cAtual").value, novo: $("#cNovo").value }) });
+      estado.codigoFraco = false; LS.set("codigoFraco", false); fC.reset();
+      desenhar(); const m2 = $("#cMsg"); if (m2) m2.textContent = "Código mudado. Os outros aparelhos vão pedir o código novo.";
+    } catch (e) { msg.textContent = e.message; }
+  };
+  const bST = $("#bSairTodos"); if (bST) bST.onclick = async () => { try { await pedir("/api/sair-todos", { method: "POST", body: "{}" }); bST.querySelector(".t").textContent = "Sessões terminadas nos outros aparelhos"; } catch (e) { alertaSuave(e.message); } };
   const bA = $("#bAtualizar"); if (bA) bA.onclick = () => atualizar();
   const bS = $("#bSair"); if (bS) bS.onclick = async () => { try { await pedir("/api/sair", { method: "POST", body: "{}" }); } catch {} sairLocal(); };
 }
@@ -457,6 +481,7 @@ async function arrancar() {
     desenhar(); return;
   }
   desenhar(); atualizar();
+  pedir("/api/seguranca").then(r => { if (!!r.codigoFraco !== estado.codigoFraco) { estado.codigoFraco = !!r.codigoFraco; LS.set("codigoFraco", estado.codigoFraco); desenhar(); } }).catch(() => {});
 }
 addEventListener("online", () => { estado.offline = false; atualizar(); });
 addEventListener("offline", () => { estado.offline = true; desenhar(); });

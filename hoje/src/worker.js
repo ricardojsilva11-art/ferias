@@ -6,11 +6,15 @@ import icone192 from "../public/icon-192.png";
 import icone512 from "../public/icon-512.png";
 import iconeApple from "../public/apple-touch-icon.png";
 import { montarResumo, hojeLisboa, PREFS_BASE } from "./logica.js";
+import { estaBloqueado, registarFalha, textoBloqueio, FALHAS_ZERO, problemaCodigoNovo, codigoFraco, sessaoExpirada } from "./seguranca.js";
 
 const SEG = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
-  "X-Frame-Options": "DENY"
+  "X-Frame-Options": "DENY",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin"
 };
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; frame-ancestors 'none'";
 
@@ -56,8 +60,25 @@ async function sessao(req, env, tipos = ["app"], chaveUrl = "") {
   const id = await sha256(m[1]);
   const s = await env.HOJE.prepare("SELECT tipo, visto FROM sessoes WHERE id = ?1").bind(id).first();
   if (!s || !tipos.includes(s.tipo)) throw new Erro(401, "Sessão inválida. Volta a entrar.");
+  if (sessaoExpirada(s.tipo, s.visto)) {
+    await env.HOJE.prepare("DELETE FROM sessoes WHERE id = ?1").bind(id).run();
+    throw new Erro(401, "A sessão expirou por falta de uso. Volta a entrar.");
+  }
+  s.id = id;
   if (Date.now() - s.visto > 36e5) await env.HOJE.prepare("UPDATE sessoes SET visto = ?2 WHERE id = ?1").bind(id, Date.now()).run();
   return s;
+}
+/* confere o código com bloqueio progressivo (5 falhas → 15 min, depois 30 min, 1 h … até 24 h) */
+async function verificarCodigo(env, c, codigo) {
+  const falhas = (await lerCfg(env, "falhas")) || FALHAS_ZERO;
+  if (estaBloqueado(falhas)) throw new Erro(429, textoBloqueio(falhas));
+  if (!codigo || !iguais(await pbkdf2(codigo, c.sal), c.hash)) {
+    const nova = registarFalha(falhas);
+    await gravarCfg(env, "falhas", nova);
+    if (estaBloqueado(nova)) throw new Erro(429, textoBloqueio(nova));
+    throw new Erro(401, "Código errado.");
+  }
+  await gravarCfg(env, "falhas", FALHAS_ZERO);
 }
 async function novaSessao(env, tipo, nome) {
   const token = aleatorio(32);
@@ -186,7 +207,9 @@ async function registarGasto(env, corpo) {
 
 /* ---------- API ---------- */
 async function lerCorpo(req) {
+  if (Number(req.headers.get("Content-Length") || 0) > 64 * 1024) throw new Erro(413, "Pedido demasiado grande.");
   const t = await req.text();
+  if (t.length > 64 * 1024) throw new Erro(413, "Pedido demasiado grande.");
   if (!t) return {};
   const j = parse(t);
   if (j && typeof j === "object") return j;
@@ -203,23 +226,21 @@ async function api(req, env, url) {
   }
   if (p === "/api/entrar" && m === "POST") {
     const b = await lerCorpo(req);
-    const codigo = String(b.codigo || "");
-    if (codigo.length < 4) throw new Erro(400, "O código tem de ter pelo menos 4 caracteres.");
+    const codigo = String(b.codigo || "").slice(0, 256);
+    if (!codigo) throw new Erro(400, "Escreve o código.");
     const c = await lerCfg(env, "codigo");
     if (!c) {
+      // primeira utilização: o código novo tem de ser forte
+      const prob = problemaCodigoNovo(codigo);
+      if (prob) throw new Erro(400, prob);
       const sal = aleatorio(16);
-      await gravarCfg(env, "codigo", { sal, hash: await pbkdf2(codigo, sal) });
+      await gravarCfg(env, "codigo", { sal, hash: await pbkdf2(codigo, sal), fraco: false });
     } else {
-      const falhas = (await lerCfg(env, "falhas")) || { n: 0, ate: 0 };
-      if (falhas.ate > Date.now()) throw new Erro(429, "Demasiadas tentativas. Tenta daqui a 15 minutos.");
-      if (!iguais(await pbkdf2(codigo, c.sal), c.hash)) {
-        const n = falhas.n + 1;
-        await gravarCfg(env, "falhas", n >= 8 ? { n: 0, ate: Date.now() + 9e5 } : { n, ate: 0 });
-        throw new Erro(401, "Código errado.");
-      }
-      await gravarCfg(env, "falhas", { n: 0, ate: 0 });
+      await verificarCodigo(env, c, codigo);
+      const fraco = codigoFraco(codigo);
+      if (c.fraco !== fraco) await gravarCfg(env, "codigo", { ...c, fraco });
     }
-    return json({ token: await novaSessao(env, "app", String(b.dispositivo || "").slice(0, 80)) });
+    return json({ token: await novaSessao(env, "app", String(b.dispositivo || "").slice(0, 80)), codigoFraco: codigoFraco(codigo) });
   }
 
   if (p === "/api/gasto" && m === "POST") {
@@ -231,7 +252,31 @@ async function api(req, env, url) {
     return json(await registarGasto(env, corpo));
   }
 
-  await sessao(req, env);
+  const s = await sessao(req, env);
+
+  if (p === "/api/seguranca" && m === "GET") {
+    const c = await lerCfg(env, "codigo");
+    const n = await env.HOJE.prepare("SELECT COUNT(*) AS n FROM sessoes WHERE tipo = 'app'").first();
+    return json({ codigoFraco: !!c?.fraco, sessoes: n?.n || 0 });
+  }
+  if (p === "/api/codigo" && m === "POST") {
+    // mudar o código: pede o atual, valida o novo e termina as sessões dos outros aparelhos
+    const b = await lerCorpo(req);
+    const c = await lerCfg(env, "codigo");
+    if (!c) throw new Erro(400, "Ainda não há código definido.");
+    await verificarCodigo(env, c, String(b.atual || "").slice(0, 256));
+    const novo = String(b.novo || "");
+    const prob = problemaCodigoNovo(novo);
+    if (prob) throw new Erro(400, prob);
+    const sal = aleatorio(16);
+    await gravarCfg(env, "codigo", { sal, hash: await pbkdf2(novo, sal), fraco: false });
+    await env.HOJE.prepare("DELETE FROM sessoes WHERE tipo = 'app' AND id <> ?1").bind(s.id).run();
+    return json({ ok: true });
+  }
+  if (p === "/api/sair-todos" && m === "POST") {
+    await env.HOJE.prepare("DELETE FROM sessoes WHERE tipo = 'app' AND id <> ?1").bind(s.id).run();
+    return json({ ok: true });
+  }
 
   if (p === "/api/hoje" && m === "GET") {
     const ctx = await lerContexto(env);
