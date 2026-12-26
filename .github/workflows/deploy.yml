@@ -12,6 +12,8 @@ on:
     paths-ignore:
       - "hoje/**"
       - ".github/workflows/hoje.yml"
+      - "treino/**"
+      - ".github/workflows/treino.yml"
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:

@@ -1,0 +1,8 @@
+# Worker "treino": só serve a página da app Treino (ficheiros estáticos em public/).
+# Os dados estão no Supabase (projeto fitness-tracker), através da função treino-api.
+name = "treino"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
