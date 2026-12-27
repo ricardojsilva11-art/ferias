@@ -214,7 +214,7 @@ function eEntrar(ativar) {
 }
 
 const ECRAS = { hoje: ["Hoje", eHoje], treinar: ["Treinar", eTreinar], corrida: ["Corrida", eCorrida], corpo: ["Corpo", eCorpo], dados: ["Dados", eDados] };
-let ativar = !guarda.ler("usado", false), ultimo = "";
+let ativar = false, ultimo = "";
 function desenha() {
   const app = $("#app");
   if (!token) { if (!$("#fe") || ($("#fe").dataset.ativar === "1") !== ativar) app.innerHTML = eEntrar(ativar); return; }
