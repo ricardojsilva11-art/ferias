@@ -68,5 +68,7 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--txt);width
 dialog::backdrop{background:#000A}
 .exed{border-top:1px solid var(--linha);padding:14px 0}
 #aviso{position:fixed;left:50%;translate:-50%;bottom:calc(env(safe-area-inset-bottom) + 84px);background:var(--txt);color:var(--bg);padding:10px 16px;border-radius:14px;font-size:14px;font-weight:600;z-index:9;max-width:92vw}
+#valor{position:fixed;z-index:8;pointer-events:none;background:var(--txt);color:var(--bg);border-radius:12px;padding:8px 12px;display:grid;font-size:13px;line-height:1.35;white-space:nowrap}#valor b{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+svg[data-g]{cursor:crosshair}
 .espera{padding:30vh 0;text-align:center;color:var(--mut)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -125,6 +125,27 @@ function resumo(seg) {
   return r;
 }
 
+/* ---------- valores nos gráficos (rato no PC, toque no telemóvel) ---------- */
+let GR = {};
+const marca = '<g class="alvo" visibility="hidden"><line y1="0" stroke="var(--mut)" stroke-dasharray="3 3"/><circle r="6.5" fill="none" stroke="var(--txt)" stroke-width="2"/></g>';
+function escondeValor() { $("#valor").hidden = true; $$(".alvo").forEach(g => g.setAttribute("visibility", "hidden")); }
+function mostraValor(ev) {
+  const s = ev.target.closest?.("svg[data-g]"), g = s && GR[s.dataset.g];
+  if (!g?.pts.length) return escondeValor();
+  const b = s.getBoundingClientRect(), k = b.width / g.W, x = (ev.clientX - b.left) / k, p = g.pts.reduce((a, q) => Math.abs(q.x - x) < Math.abs(a.x - x) ? q : a);
+  escondeValor();
+  const m = $(".alvo", s), l = $("line", m), c = $("circle", m), v = $("#valor");
+  m.setAttribute("visibility", "visible"); l.setAttribute("x1", p.x); l.setAttribute("x2", p.x); l.setAttribute("y2", g.base); c.setAttribute("cx", p.x); c.setAttribute("cy", p.y);
+  v.innerHTML = `<b>${esc(p.v)}</b><span>${esc(p.t)}</span>`; v.hidden = false;
+  const w = v.offsetWidth, h = v.offsetHeight, px = b.left + p.x * k, py = b.top + p.y * k;
+  v.style.left = Math.max(8, Math.min(document.documentElement.clientWidth - w - 8, px - w / 2)) + "px";
+  v.style.top = (py - h - 14 > 8 ? py - h - 14 : py + 16) + "px";
+}
+document.addEventListener("pointermove", ev => { if (ev.pointerType === "mouse" || ev.target.closest?.("svg[data-g]")) mostraValor(ev); });
+document.addEventListener("pointerdown", mostraValor);
+document.addEventListener("pointerleave", escondeValor);
+addEventListener("scroll", escondeValor, { passive: true, capture: true });
+
 /* ---------- ecrãs ---------- */
 const topo = (t, sub = "") => `<header class="topo"><div><h1>${t}</h1>${sub ? `<p class="mut" style="margin-top:6px">${sub}</p>` : ""}</div><button class="b ic" data-a="cfg" aria-label="Definições">${svg("cfg")}</button></header>`;
 const linhasDia = d => { const p = plano(d), r = rotina(p.routine_id), o = []; if (p.run) o.push(`<div>${esc(p.run)}${correu(d) ? ' <span class="acc">feito</span>' : ""}</div>`); if (p.routine_id) o.push(`<div>${esc(r?.title || "Musculação")}${treinou(d) ? ' <span class="acc">feito</span>' : ""}</div>`); if (p.note) o.push(`<div class="mut peq">${esc(p.note)}</div>`); return o.join("") || "<div>Descanso</div>"; };
@@ -171,7 +192,8 @@ function eCorrida() {
   const up = [...D.plan].reverse().find(p => p.km), f = up && up.day > h ? segunda(up.day) : seg;
   for (; a <= f && sem.length < 10; a = add(a, 7)) sem.push({ a, f: kmEntre(a, add(a, 6)), p: D.plan.filter(p => p.day >= a && p.day <= add(a, 6)).reduce((s, p) => s + (p.km || 0), 0) });
   const W = 340, H = 190, mx = Math.max(5, ...sem.map(s => Math.max(s.f, s.p))), l = W / sem.length, w = Math.min(44, l * .7), y = v => 160 - v / mx * 135;
-  const g = `<svg class="graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quilómetros por semana: ${sem.map(s => dm(s.a) + " " + num(s.f, 1) + " de " + num(s.p)).join("; ")}">${sem.map((s, i) => { const x = i * l + (l - w) / 2; return `${s.p ? `<rect x="${x}" y="${y(s.p)}" width="${w}" height="${160 - y(s.p)}" rx="4" fill="none" stroke="var(--mut)" stroke-width="1.5"/>` : ""}<rect x="${x + 4}" y="${y(s.f)}" width="${w - 8}" height="${160 - y(s.f)}" rx="2" fill="var(--acc)"/><text class="f" x="${x + w / 2}" y="${y(Math.max(s.f, s.p)) - 6}" text-anchor="middle">${s.a > h ? num(s.p) : num(s.f, s.f % 1 ? 1 : 0)}</text><text x="${x + w / 2}" y="180" text-anchor="middle">${dm(s.a)}</text>`; }).join("")}<line x1="0" x2="${W}" y1="160" y2="160" stroke="var(--linha)"/></svg>`;
+  GR.semanas = { W, base: 160, pts: sem.map((s, i) => ({ x: (i + .5) * l, y: y(s.a > h ? s.p : s.f), v: s.a > h ? num(s.p) + " km previstos" : num(s.f, 1) + " km corridos", t: "Semana de " + dm(s.a) + (s.p && s.a <= h ? ", " + num(s.p) + " previstos" : "") })) };
+  const g = `<svg class="graf" data-g="semanas" viewBox="0 0 ${W} ${H}" role="img" aria-label="Quilómetros por semana: ${sem.map(s => dm(s.a) + " " + num(s.f, 1) + " de " + num(s.p)).join("; ")}">${sem.map((s, i) => { const x = i * l + (l - w) / 2; return `${s.p ? `<rect x="${x}" y="${y(s.p)}" width="${w}" height="${160 - y(s.p)}" rx="4" fill="none" stroke="var(--mut)" stroke-width="1.5"/>` : ""}<rect x="${x + 4}" y="${y(s.f)}" width="${w - 8}" height="${160 - y(s.f)}" rx="2" fill="var(--acc)"/><text class="f" x="${x + w / 2}" y="${y(Math.max(s.f, s.p)) - 6}" text-anchor="middle">${s.a > h ? num(s.p) : num(s.f, s.f % 1 ? 1 : 0)}</text><text x="${x + w / 2}" y="180" text-anchor="middle">${dm(s.a)}</text>`; }).join("")}<line x1="0" x2="${W}" y1="160" y2="160" stroke="var(--linha)"/>${marca}</svg>`;
   const dias = Array.from({ length: 28 }, (_, i) => add(h, i)).filter((d, i) => i < 7 || D.plan.some(p => p.day >= d));
   return topo("Corrida", `Quase tudo leve: a conseguires falar e, por norma, abaixo de ${LEVE} bpm.`) + `<div class="g"><section class="c"><h2>Quilómetros por semana</h2><div class="leg"><span><i style="background:var(--acc)"></i>Corridos</span><span><i style="border-color:var(--mut)"></i>Previstos</span></div>${g}</section>
   <section class="c"><h2>As tuas corridas</h2><div class="rola"><table><thead><tr><th>Dia</th><th>km</th><th>min/km</th><th>FC</th><th>Leve</th></tr></thead><tbody>${D.runs.slice(0, 15).map(r => `<tr><td>${dm(r.day)}</td><td>${num(r.km, 2)}</td><td>${ritmo(r)}</td><td>${num(r.fc)}</td><td>${r.leve == null ? "—" : r.leve + "%"}</td></tr>`).join("") || '<tr><td colspan="5">Ainda não há corridas.</td></tr>'}</tbody></table></div><p class="mut peq" style="margin-top:8px">Leve: parte da corrida abaixo de ${LEVE} bpm.</p></section></div>
@@ -197,8 +219,9 @@ function eCorpo() {
 function eDados() {
   const h = hoje(), d28 = D.daily.filter(d => d.day > add(h, -28)), cor = { "Manhã": "#4C9BE8", "Tarde": "#F28C38", "Noite": "#A48BF0", "Folga": "var(--acc)", "Férias": "#2BB894" }, tn = d => turno(d)?.turno || "Folga";
   const W = 340, l = W / Math.max(1, d28.length);
-  const g = (k, f, t, bar) => { const c = d28.filter(d => d[k] != null); if (!c.length) return ""; const v = c.map(d => d[k]), a = bar ? 0 : Math.min(...v) - 3, z = Math.max(...v) + (bar ? 0 : 3), y = x => 84 - (x - a) / (z - a || 1) * 74, X = d => (d28.indexOf(d) + .5) * l;
-    return `<h3 style="margin-top:14px;display:flex;justify-content:space-between">${t}<span class="mut peq" style="font-weight:400">${f(Math.min(...v))} a ${f(Math.max(...v))}</span></h3><svg class="graf" viewBox="0 0 ${W} 104" role="img" aria-label="${t}: ${c.map(d => dm(d.day) + " " + f(d[k])).join(", ")}">${bar ? "" : `<polyline fill="none" stroke="var(--linha)" stroke-width="1.5" points="${c.map(d => X(d) + "," + y(d[k])).join(" ")}"/>`}${c.map(d => bar ? `<rect x="${X(d) - Math.min(9, l * .35)}" y="${y(d[k])}" width="${Math.min(18, l * .7)}" height="${84 - y(d[k])}" rx="2" fill="${cor[tn(d.day)]}"/>` : `<circle cx="${X(d)}" cy="${y(d[k])}" r="4" fill="${cor[tn(d.day)]}"/>`).join("")}${d28.map((d, i) => (d28.length - 1 - i) % Math.ceil(d28.length / 7) ? "" : `<text x="${Math.min(W - 16, Math.max(16, (i + .5) * l))}" y="100" text-anchor="middle">${dm(d.day)}</text>`).join("")}</svg>`; };
+  const g = (k, f, t, bar) => { const c = d28.filter(d => d[k] != null); if (!c.length) return ""; const v = c.map(d => d[k]), a = bar ? 0 : Math.min(...v) - 3, z = Math.max(...v) + (bar ? 0 : 3), y = x => 84 - (x - a) / (z - a || 1) * 74, X = d => (d28.indexOf(d) + .5) * l, un = { rhr: " bpm", hrv: " ms", peso: " kg" }[k] || "";
+    GR[k] = { W, base: 84, pts: c.map(d => ({ x: X(d), y: y(d[k]), v: f(d[k]) + un, t: DIAS[at(d.day).getDay()] + " " + dm(d.day) + ", " + tn(d.day).toLowerCase() })) };
+    return `<h3 style="margin-top:14px;display:flex;justify-content:space-between">${t}<span class="mut peq" style="font-weight:400">${f(Math.min(...v))} a ${f(Math.max(...v))}</span></h3><svg class="graf" data-g="${k}" viewBox="0 0 ${W} 104" role="img" aria-label="${t}: ${c.map(d => dm(d.day) + " " + f(d[k])).join(", ")}">${bar ? "" : `<polyline fill="none" stroke="var(--mut)" stroke-opacity=".55" stroke-width="1.5" points="${c.map(d => X(d) + "," + y(d[k])).join(" ")}"/>`}${c.map(d => bar ? `<rect x="${X(d) - Math.min(9, l * .35)}" y="${y(d[k])}" width="${Math.min(18, l * .7)}" height="${84 - y(d[k])}" rx="2" fill="${cor[tn(d.day)]}"/>` : `<circle cx="${X(d)}" cy="${y(d[k])}" r="4" fill="${cor[tn(d.day)]}"/>`).join("")}${d28.map((d, i) => (d28.length - 1 - i) % Math.ceil(d28.length / 7) ? "" : `<text x="${Math.min(W - 16, Math.max(16, (i + .5) * l))}" y="100" text-anchor="middle">${dm(d.day)}</text>`).join("")}${marca}</svg>`; };
   const pt = ["Manhã", "Tarde", "Noite", "Folga", "Férias"].map(t => { const a = D.shifts.length ? D.daily.filter(d => d.day >= D.shifts[0].day && tn(d.day) === t) : []; return a.length ? `<tr><td>${t}</td><td>${a.filter(d => d.sono != null).length}</td><td>${hm(media(a.map(d => d.sono)))}</td><td>${num(media(a.map(d => d.rhr)))}</td><td>${num(media(a.map(d => d.hrv)))}</td></tr>` : ""; }).join("");
   const gr = {}; for (const d of D.daily) (gr[ui.per === "semana" ? segunda(d.day) : d.day.slice(0, 7)] ??= []).push(d);
   const pe = Object.keys(gr).sort().reverse().slice(0, 14).map(k => { const a = gr[k], b = a.filter(d => d.day < h), m = x => media(b.map(d => d[x])), v = a.filter(d => d.vo2 != null).pop(); return `<tr><td>${ui.per === "semana" ? dm(k) + " a " + dm(add(k, 6)) : MESES[k.slice(5) - 1] + " " + k.slice(0, 4)}</td><td>${num(media(a.map(d => d.peso)), 1)}</td><td>${num(media(a.map(d => d.gordura)), 1)}</td><td>${num(media(a.map(d => d.magra)), 1)}</td><td>${num(a.reduce((s, d) => s + (d.km || 0), 0), 1)}</td><td>${a.reduce((s, d) => s + (d.forca || 0), 0)}</td><td>${num(m("passos"))}</td><td>${num(m("kcal"))}</td><td>${hm(m("sono"))}</td><td>${num(m("rhr"))}</td><td>${v ? num(v.vo2, 1) : "—"}</td></tr>`; }).join("");
@@ -216,7 +239,7 @@ function eEntrar(ativar) {
 const ECRAS = { hoje: ["Hoje", eHoje], treinar: ["Treinar", eTreinar], corrida: ["Corrida", eCorrida], corpo: ["Corpo", eCorpo], dados: ["Dados", eDados] };
 let ativar = false, ultimo = "";
 function desenha() {
-  const app = $("#app");
+  const app = $("#app"); escondeValor();
   if (!token) { if (!$("#fe") || ($("#fe").dataset.ativar === "1") !== ativar) app.innerHTML = eEntrar(ativar); return; }
   const k = ui.ecra + (ativo?.id || ""), y = k === ultimo ? scrollY : 0; ultimo = k;
   const rol = $$(".rola").map(e => e.scrollLeft);
