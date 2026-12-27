@@ -42,6 +42,10 @@ async function api(corpo) {
   if (!r.ok) throw Object.assign(new Error(j.erro || "O servidor falhou."), { status: r.status });
   return j;
 }
+/* escala da app Vencimento, lida pelo Worker desta página */
+async function lerTurnos() {
+  try { const r = await fetch("api/turnos", { method: "POST", headers: { "x-treino": token }, cache: "no-store" }), j = r.ok ? await r.json() : null; return Array.isArray(j?.shifts) ? j : null; } catch { return null; }
+}
 function muda(tipo, reg) {
   reg = { ...reg, updated_at: new Date().toISOString() };
   (fila[tipo] ??= {})[reg[CH[tipo]]] = reg;
@@ -62,9 +66,9 @@ async function sinc() {
   const env = JSON.parse(JSON.stringify(fila));
   try {
     const g = Object.fromEntries(Object.entries(env).map(([t, o]) => [t, Object.values(o)]));
-    const r = await api({ acao: "dados", gravar: Object.values(g).some(a => a.length) ? g : null });
+    const [r, t] = await Promise.all([api({ acao: "dados", gravar: Object.values(g).some(a => a.length) ? g : null }), lerTurnos()]);
     for (const t in env) for (const id in env[t]) if (fila[t]?.[id]?.updated_at === env[t][id].updated_at) delete fila[t][id];
-    D = { ...VAZIO, ...r };
+    D = { ...VAZIO, ...r, ...(t ? { shifts: t.shifts, turnos: { de: t.de, ate: t.ate, at: new Date().toISOString(), ok: true } } : { shifts: D.shifts, turnos: { ...D.turnos, ok: false } }) };
     for (const t in fila) for (const x of Object.values(fila[t])) aplica(t, x);
     guarda.por("fila", fila); guarda.por("dados", D); rede = true;
   } catch (e) {
@@ -80,8 +84,8 @@ async function sinc() {
 /* ---------- cálculos ---------- */
 const MUS = ["Peito", "Costas", "Ombro", "Ombro posterior", "Bíceps", "Tríceps", "Abdominais", "Lombar", "Quadríceps", "Posterior da coxa", "Glúteos", "Adutores", "Gémeos"];
 const turno = d => D.shifts.find(s => s.day === d);
-const nomeTurno = d => { const t = turno(d); return t ? t.turno + (t.inicio ? ", " + t.inicio + " às " + t.fim : "") : D.shifts.length && d <= D.shifts[D.shifts.length - 1].day ? "Folga" : "Sem escala"; };
-const hora = d => { const t = turno(d); return t && /Manhã|Noite/.test(t.turno) ? "Treina depois das 15:00" : "Treina de manhã"; };
+const nomeTurno = d => { const t = turno(d); return t ? t.turno + (t.inicio ? ", " + t.inicio + " às " + t.fim : "") : D.turnos?.ate && d >= D.turnos.de && d <= D.turnos.ate ? "Folga" : "Sem escala"; };
+const hora = d => { const t = turno(d); return !t || !t.inicio || t.turno === "Tarde" ? "Treina de manhã" : "Treina depois das " + (t.turno === "Noite" ? "15:00" : t.fim); };
 const plano = d => D.plan.find(p => p.day === d) || { day: d, km: 0, run: "", routine_id: "", note: "" };
 const rotina = id => D.routines.find(r => r.id === id);
 const diario = d => D.daily.find(x => x.day === d) || {};
@@ -217,12 +221,12 @@ function eCorpo() {
 }
 
 function eDados() {
-  const h = hoje(), d28 = D.daily.filter(d => d.day > add(h, -28)), cor = { "Manhã": "#4C9BE8", "Tarde": "#F28C38", "Noite": "#A48BF0", "Folga": "var(--acc)", "Férias": "#2BB894" }, tn = d => turno(d)?.turno || "Folga";
+  const h = hoje(), d28 = D.daily.filter(d => d.day > add(h, -28)), cor = { "Manhã": "#4C9BE8", "Tarde": "#F28C38", "Noite": "#A48BF0", "Folga": "var(--acc)", "Férias": "#2BB894", "Formação": "#E86FA3", "Voo de familiarização": "#E86FA3" }, tn = d => turno(d)?.turno || "Folga";
   const W = 340, l = W / Math.max(1, d28.length);
   const g = (k, f, t, bar) => { const c = d28.filter(d => d[k] != null); if (!c.length) return ""; const v = c.map(d => d[k]), a = bar ? 0 : Math.min(...v) - 3, z = Math.max(...v) + (bar ? 0 : 3), y = x => 84 - (x - a) / (z - a || 1) * 74, X = d => (d28.indexOf(d) + .5) * l, un = { rhr: " bpm", hrv: " ms", peso: " kg" }[k] || "";
     GR[k] = { W, base: 84, pts: c.map(d => ({ x: X(d), y: y(d[k]), v: f(d[k]) + un, t: DIAS[at(d.day).getDay()] + " " + dm(d.day) + ", " + tn(d.day).toLowerCase() })) };
     return `<h3 style="margin-top:14px;display:flex;justify-content:space-between">${t}<span class="mut peq" style="font-weight:400">${f(Math.min(...v))} a ${f(Math.max(...v))}</span></h3><svg class="graf" data-g="${k}" viewBox="0 0 ${W} 104" role="img" aria-label="${t}: ${c.map(d => dm(d.day) + " " + f(d[k])).join(", ")}">${bar ? "" : `<polyline fill="none" stroke="var(--mut)" stroke-opacity=".55" stroke-width="1.5" points="${c.map(d => X(d) + "," + y(d[k])).join(" ")}"/>`}${c.map(d => bar ? `<rect x="${X(d) - Math.min(9, l * .35)}" y="${y(d[k])}" width="${Math.min(18, l * .7)}" height="${84 - y(d[k])}" rx="2" fill="${cor[tn(d.day)]}"/>` : `<circle cx="${X(d)}" cy="${y(d[k])}" r="4" fill="${cor[tn(d.day)]}"/>`).join("")}${d28.map((d, i) => (d28.length - 1 - i) % Math.ceil(d28.length / 7) ? "" : `<text x="${Math.min(W - 16, Math.max(16, (i + .5) * l))}" y="100" text-anchor="middle">${dm(d.day)}</text>`).join("")}${marca}</svg>`; };
-  const pt = ["Manhã", "Tarde", "Noite", "Folga", "Férias"].map(t => { const a = D.shifts.length ? D.daily.filter(d => d.day >= D.shifts[0].day && tn(d.day) === t) : []; return a.length ? `<tr><td>${t}</td><td>${a.filter(d => d.sono != null).length}</td><td>${hm(media(a.map(d => d.sono)))}</td><td>${num(media(a.map(d => d.rhr)))}</td><td>${num(media(a.map(d => d.hrv)))}</td></tr>` : ""; }).join("");
+  const pt = ["Manhã", "Tarde", "Noite", "Folga", "Férias", "Formação"].map(t => { const a = D.turnos?.ate ? D.daily.filter(d => d.day >= D.turnos.de && d.day <= D.turnos.ate && tn(d.day) === t) : []; return a.length ? `<tr><td>${t}</td><td>${a.filter(d => d.sono != null).length}</td><td>${hm(media(a.map(d => d.sono)))}</td><td>${num(media(a.map(d => d.rhr)))}</td><td>${num(media(a.map(d => d.hrv)))}</td></tr>` : ""; }).join("");
   const gr = {}; for (const d of D.daily) (gr[ui.per === "semana" ? segunda(d.day) : d.day.slice(0, 7)] ??= []).push(d);
   const pe = Object.keys(gr).sort().reverse().slice(0, 14).map(k => { const a = gr[k], b = a.filter(d => d.day < h), m = x => media(b.map(d => d[x])), v = a.filter(d => d.vo2 != null).pop(); return `<tr><td>${ui.per === "semana" ? dm(k) + " a " + dm(add(k, 6)) : MESES[k.slice(5) - 1] + " " + k.slice(0, 4)}</td><td>${num(media(a.map(d => d.peso)), 1)}</td><td>${num(media(a.map(d => d.gordura)), 1)}</td><td>${num(media(a.map(d => d.magra)), 1)}</td><td>${num(a.reduce((s, d) => s + (d.km || 0), 0), 1)}</td><td>${a.reduce((s, d) => s + (d.forca || 0), 0)}</td><td>${num(m("passos"))}</td><td>${num(m("kcal"))}</td><td>${hm(m("sono"))}</td><td>${num(m("rhr"))}</td><td>${v ? num(v.vo2, 1) : "—"}</td></tr>`; }).join("");
   return topo("Dados") + `<div class="g"><section class="c"><h2>Últimos 28 dias</h2><div class="leg">${[...new Set(d28.map(d => tn(d.day)))].map(t => `<span><i style="background:${cor[t]}"></i>${t}</span>`).join("")}</div>${g("sono", hm, "Sono", 1)}${g("rhr", num, "Frequência em repouso (bpm)")}${g("hrv", num, "HRV (ms)")}${g("peso", v => num(v, 1), "Peso (kg)")}</section>
@@ -308,12 +312,11 @@ function jRotina(id) {
   abre(""); pinta();
 }
 function jCfg() {
-  abre(`<h2 id="jt">Definições</h2><h3>Turnos</h3><p class="mut peq">${D.turnos?.ligado ? "Ligados à app Férias e trocas. A escala atualiza-se sozinha." : "Estás a ver uma cópia da escala de 26/12. Cola o link do calendário da app Férias e trocas para se atualizar sozinha."}</p><label>Link do calendário<input id="cl" type="url" placeholder="https://ferias…/cal/….ics" autocomplete="off"></label><p class="erro" id="err" role="alert"></p><div class="acoes"><button class="b p" id="cg">Ligar turnos</button></div>
+  abre(`<h2 id="jt">Definições</h2><h3>Turnos</h3><p class="mut peq">${D.turnos?.ate ? "Vêm sozinhos da app Vencimento. Escala até " + dm(D.turnos.ate) + "/" + D.turnos.ate.slice(0, 4) + (D.turnos.ok ? "." : ". Agora não consegui ler a escala: estás a ver a última cópia, de " + dm(iso(new Date(D.turnos.at))) + ".") : "Ainda não consegui ler a escala da app Vencimento. Toca em Atualizar agora."}</p>
   <h3 style="margin-top:22px">Os teus dados</h3><div class="acoes" style="margin-top:8px"><button class="b" id="ce1">Exportar cópia</button><button class="b" id="cs">Atualizar agora</button></div><h3 style="margin-top:22px">Este aparelho</h3><div class="acoes" style="margin-top:8px"><button class="b x" id="cx">Sair e apagar daqui</button><button class="b" id="cv">Voltar</button></div>`, () => {
     $("#cv").onclick = () => janela.close();
     $("#cs").onclick = () => { janela.close(); sinc(); aviso("A atualizar…"); };
     $("#ce1").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 1)], { type: "application/json" })); a.download = "treino-" + hoje() + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-    $("#cg").onclick = async () => { const b = $("#cg"); b.disabled = true; $("#err").textContent = ""; try { const r = await api({ acao: "calendario", url: $("#cl").value }); janela.close(); aviso(r.turnos + " turnos ligados."); sinc(); } catch (e) { $("#err").textContent = e.status ? e.message : "Sem ligação."; b.disabled = false; } };
     $("#cx").onclick = async () => { janela.close(); if (!await pergunta("Sair deste aparelho?", semFila() && !ativo ? "Os teus dados continuam guardados no servidor." : "Há registos por enviar que se vão perder.", "Sair", true)) return; api({ acao: "sair" }).catch(() => { }); token = null; D = { ...VAZIO }; fila = {}; ativo = null; ["token", "dados", "fila", "ativo"].forEach(k => guarda.por(k, null)); ativar = false; desenha(); };
   });
 }

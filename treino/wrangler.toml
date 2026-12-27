@@ -1,8 +1,22 @@
-# Worker "treino": só serve a página da app Treino (ficheiros estáticos em public/).
-# Os dados estão no Supabase (projeto fitness-tracker), através da função treino-api.
+# Worker "treino": serve a página da app Treino (public/) e lê os turnos na app Vencimento (src/worker.js).
+# Os dados de treino e saúde estão no Supabase (projeto fitness-tracker), através da função treino-api.
 name = "treino"
+main = "src/worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
 
 [assets]
 directory = "./public"
+run_worker_first = ["/api/*"]
+
+# App Vencimento: escala de turnos (só leitura)
+[[d1_databases]]
+binding = "VENC"
+database_name = "vencimento"
+database_id = "2d0abc35-f5b6-4212-96ed-92a6d4d8b5a8"
+
+# Finance Control: só para saber qual é o registo do dono na app Vencimento (só leitura)
+[[d1_databases]]
+binding = "FIN"
+database_name = "finance"
+database_id = "737f2971-b5d5-41e4-a4f2-a392d46d4b00"

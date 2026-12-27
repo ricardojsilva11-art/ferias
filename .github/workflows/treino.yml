@@ -1,4 +1,4 @@
-# Deploy do Worker "treino" (pasta treino/) no Cloudflare: só ficheiros estáticos.
+# Deploy do Worker "treino" (pasta treino/) no Cloudflare: página e leitura dos turnos.
 # Usa os mesmos segredos do Worker "ferias": CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
 name: Deploy Treino
 
@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
       - name: Verificar o código
-        run: node --check public/app.js && node --check public/sw.js
+        run: node --check public/app.js && node --check public/sw.js && node --check src/worker.js
       - name: Deploy
         run: npx --yes wrangler@4 deploy
         env:
