@@ -272,7 +272,7 @@ function vistaTudo() {
   </main>`;
 }
 function fontesTexto(D) {
-  const f = D?.fontes || {}, nomes = { vencimento: "Vencimento", carteira: "Carteira", filhos: "Os Meus Filhos", finance: "Finance Control" };
+  const f = D?.fontes || {}, nomes = { vencimento: "Vencimento", filhos: "Os Meus Filhos", finance: "Finance Control" };
   const mal = Object.entries(nomes).filter(([k]) => f[k] && f[k] !== "ok").map(([, n]) => n);
   return mal.length ? `Não consegui ler: ${mal.join(", ")}.` : "";
 }
@@ -377,7 +377,7 @@ function subDefinicoes() {
     <button class="linha" id="bAtualizar"><span class="t">Atualizar agora</span></button>
     <button class="linha" id="bSair"><span class="t" style="color:var(--ver)">Sair neste aparelho</span></button>
   </div>
-  <p style="font-size:12px;color:var(--mut)">Os dados vêm da app Vencimento (turnos), da Carteira (assinaturas), da Os Meus Filhos (atividades) e do Finance Control (dinheiro). O Hoje só os lê; o único registo que faz noutra app é o gasto do atalho, no Finance Control. As tarefas e os prazos ficam aqui.</p>
+  <p style="font-size:12px;color:var(--mut)">Os dados vêm da app Vencimento (turnos), da Os Meus Filhos (atividades) e do Finance Control (dinheiro). O Hoje só os lê; o único registo que faz noutra app é o gasto do atalho, no Finance Control. As tarefas e os prazos ficam aqui.</p>
   </main>`;
 }
 function subAtalho() {

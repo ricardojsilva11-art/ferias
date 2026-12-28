@@ -24,12 +24,6 @@ binding = "VENC"
 database_name = "vencimento"
 database_id = "2d0abc35-f5b6-4212-96ed-92a6d4d8b5a8"
 
-# App Carteira: assinaturas (só leitura)
-[[d1_databases]]
-binding = "CART"
-database_name = "carteira"
-database_id = "47cbbac8-c6c3-4a3e-b61d-f2159a890396"
-
 # App Os Meus Filhos: atividades e férias escolares (só leitura)
 [[d1_databases]]
 binding = "FILHOS"

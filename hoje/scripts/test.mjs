@@ -8,7 +8,6 @@ const ctx = {
   escala, horas: { M: ["06:30", "15:00"], T: ["14:45", "23:15"], N: ["23:00", "07:00"] },
   tarefas: [{ id: "t1", t: "Medicina do trabalho", data: "2026-12-10", hora: "12:30", feito: false }, { id: "t2", t: "Antiga", data: "2026-12-01", feito: false }, { id: "t3", t: "Feita", data: "2026-12-10", feito: true }],
   prazos: [{ id: "p1", nome: "Seguro do carro", data: "2026-12-15", rep: 12, aviso: 7 }],
-  assinaturas: [{ id: "a1", nome: "spotify", valor: 8.99, freq: "mensal", data: "2026-11-11", aviso: 3 }],
   eventos: [
     { id: "e1", child: "noah", title: "Futebol", start: "18:45", end: "20:15", type: "atividade", weekdays: [2, 4, 5], from: "2026-11-13", until: "2027-06-30", skip: [] },
     { id: "e2", child: "gabriel", title: "Taekwondo", start: "23:30", end: "23:50", type: "atividade", weekdays: [4], from: "2026-11-13", until: "2027-06-30", skip: [] },
@@ -17,7 +16,7 @@ const ctx = {
   pausas: [{ id: "natal", from: "2026-12-16", until: "2027-01-03", kids: ["afonso", "noah", "gabriel"], title: "Férias de Natal" }],
   finCfg: { incomeOffset: 1 },
   rendimentos: [{ month: "2026-11", net_cents: 300000 }],
-  fixas: [{ id: "f1", name: "Renda", amount_cents: 100000, periodicity: "mensal", payment_day: 11, active: 1 }],
+  fixas: [{ id: "f1", name: "Renda", amount_cents: 100000, periodicity: "mensal", payment_day: 11, active: 1 }, { id: "f2", name: "Anual", amount_cents: 0, periodicity: "anual", payment_day: 13, start_month: "2025-12", active: 1 }, { id: "f3", name: "Outro mês", amount_cents: 0, periodicity: "anual", payment_day: 11, start_month: "2026-01", active: 1 }],
   creditos: [{ id: "c1", name: "Crédito auto", status: "ativo", installment_cents: 15954, payment_day: 20, balance_cents: 500000, initial_capital_cents: 1000000 }],
   objetivos: [{ id: "g1", name: "Entrada da casa", target_cents: 2000000, initial_cents: 500000, monthly_cents: 20000, active: 1 }],
   movPoupanca: [{ goal_id: "g1", amount_cents: 100000 }],
@@ -48,7 +47,8 @@ assert.ok(textos.some(t => t.includes("Medicina")), "tarefa de hoje");
 assert.ok(textos.some(t => t.includes("Antiga") && t.includes("atrasada")), "tarefa atrasada");
 assert.ok(!textos.some(t => t.includes("Feita")));
 assert.ok(textos.some(t => t.includes("Seguro do carro: faltam 5 dias")));
-assert.ok(textos.some(t => t.includes("spotify renova amanhã")));
+assert.ok(textos.some(t => t.startsWith("Daqui a 3 dias sai: Anual")));
+assert.ok(!textos.some(t => t.includes("Outro mês")));
 assert.ok(textos.some(t => t.startsWith("Amanhã sai: Renda")));
 assert.deepEqual(r.tarefas.map(t => t.id), ["t2", "t1"], "lista só as tarefas por fazer, por data");
 assert.equal(r.prazos[0].prox, "2026-12-15");

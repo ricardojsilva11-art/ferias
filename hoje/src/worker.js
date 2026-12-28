@@ -96,9 +96,8 @@ async function tentar(fn, fontes, nome) {
 
 async function lerContexto(env) {
   const fontes = {};
-  const [fin, assinaturas, itens, filhos, hoje] = await Promise.all([
+  const [fin, itens, filhos, hoje] = await Promise.all([
     tentar(() => lerFinance(env), fontes, "finance"),
-    tentar(() => lerCarteira(env), fontes, "carteira"),
     tentar(() => lerItens(env), fontes, "itens"),
     tentar(() => lerFilhos(env), fontes, "filhos"),
     tentar(() => lerHoje(env), fontes, "hoje")
@@ -108,7 +107,7 @@ async function lerContexto(env) {
   return {
     fontes,
     escala: escala || {},
-    tarefas: itens?.tarefas || [], prazos: itens?.prazos || [], assinaturas: assinaturas || [],
+    tarefas: itens?.tarefas || [], prazos: itens?.prazos || [],
     eventos: filhos?.eventos || [], pausas: filhos?.pausas || [],
     finCfg: fin?.finCfg || {}, rendimentos: fin?.rendimentos || [], fixas: fin?.fixas || [], creditos: fin?.creditos || [],
     objetivos: fin?.objetivos || [], movPoupanca: fin?.movPoupanca || [], gastos: fin?.gastos || [], movimentos: fin?.movimentos || [],
@@ -120,13 +119,6 @@ async function lerEscala(env, vencId) {
   if (!/^[a-f0-9]{64}$/.test(vencId)) throw new Error("Sem ligação à app Vencimento.");
   const r = await env.VENC.prepare("SELECT json_extract(dados, '$.dias') AS dias FROM estados WHERE id = ?1").bind(vencId).first();
   return parse(r?.dias, {}) || {};
-}
-
-/* assinaturas da Carteira: só essa lista, da conta principal (a que tem mais movimentos) */
-async function lerCarteira(env) {
-  const c = await lerCfg(env, "carteira");
-  const r = await env.CART.prepare("SELECT json_extract(v, '$.assinaturas') AS a FROM estado WHERE k LIKE 'st:%' AND (?1 = '' OR substr(k, 1, length(?1)) = ?1) ORDER BY json_array_length(v, '$.ops') DESC LIMIT 1").bind(c?.prefixo || "").first();
-  return (parse(r?.a, []) || []).filter(x => x && !x.del);
 }
 
 /* tarefas e prazos da própria app */

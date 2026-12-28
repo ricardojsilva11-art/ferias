@@ -11,10 +11,9 @@ Publicada em https://hoje.ricardo-j-silva11.workers.dev/ (Worker `hoje` no Cloud
 | O quê | App | Como |
 |---|---|---|
 | Turnos (M/T/N/folga) | Vencimento | D1 `vencimento`, só leitura; a conta é a que está ligada ao Finance Control |
-| Assinaturas a renovar | Carteira | D1 `carteira`, só leitura |
 | Tarefas e prazos | Hoje | D1 `hoje`, tabela `itens` (Tudo › Tarefas e prazos) |
 | Atividades e férias escolares dos filhos | Os Meus Filhos | D1 `filhos`, só leitura (as aulas ficam escondidas, a não ser que se ligue "Mostrar também as aulas") |
-| Vencimento, fixas, créditos, poupança, gastos | Finance Control | D1 `finance`, leitura; escreve só novos gastos do atalho do MB WAY em `variable_expenses` |
+| Vencimento, fixas (com subscrições), créditos, poupança, gastos | Finance Control | D1 `finance`, leitura; escreve só novos gastos do atalho do MB WAY em `variable_expenses` |
 | Dias com os miúdos, horas de treino, pendentes resolvidos, sessões | Hoje | D1 `hoje` |
 
 ## Quanto podes gastar hoje

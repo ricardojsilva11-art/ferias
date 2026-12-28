@@ -140,7 +140,18 @@ function proximaOcorrencia(data, rep, desde) {
   }
   return x;
 }
-const REP_ASSINATURA = { mensal: 1, trimestral: 3, semestral: 6, anual: 12 };
+const CADA = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
+/* uma despesa fixa vence neste dia? (mesma regra do Finance Control: conta os meses a partir do primeiro) */
+function venceEm(f, d) {
+  const mes = d.slice(0, 7);
+  if (!f.active || Number(f.payment_day) !== Number(d.slice(8))) return false;
+  if ((f.start_month && f.start_month > mes) || (f.end_month && f.end_month < mes)) return false;
+  const n = CADA[f.periodicity] || 1;
+  if (n === 1) return true;
+  if (!f.start_month) return false;
+  const conta = m => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  return (conta(mes) - conta(f.start_month)) % n === 0;
+}
 
 function pendentesDoDia(ctx, d, eHoje, eventos, turno, turnoOntem, comigo) {
   const p = [];
@@ -164,26 +175,20 @@ function pendentesDoDia(ctx, d, eHoje, eventos, turno, turnoOntem, comigo) {
       p.push({ id: `tarefa:${t.id}`, tipo: "tarefa", cor: atrasada ? "#FF8A7A" : "#C6F432", texto: (t.hora ? t.hora + " " : "") + t.t + (atrasada ? " (atrasada)" : "") });
     }
   }
-  // prazos e assinaturas a chegar
+  // prazos a chegar
   for (const z of ctx.prazos) {
     if (z.del) continue;
     const prox = proximaOcorrencia(z.data, z.rep, d); if (!prox) continue;
     const falta = difDias(d, prox), aviso = Number(z.aviso) || 7;
     if (falta >= 0 && falta <= aviso) p.push({ id: `prazo:${z.id}:${prox}`, tipo: "prazo", cor: "#FFB547", texto: falta === 0 ? `${z.nome}: termina hoje` : `${z.nome}: faltam ${falta} dia${falta > 1 ? "s" : ""}` });
   }
-  for (const s of ctx.assinaturas) {
-    if (s.del) continue;
-    const prox = proximaOcorrencia(s.data, REP_ASSINATURA[s.freq] || 0, d); if (!prox) continue;
-    const falta = difDias(d, prox), aviso = Number(s.aviso) || 3;
-    if (falta >= 0 && falta <= aviso) p.push({ id: `assin:${s.id}:${prox}`, tipo: "assinatura", cor: "#7CC4FF", texto: `${s.nome} renova ${falta === 0 ? "hoje" : falta === 1 ? "amanhã" : "daqui a " + falta + " dias"} (${euros(Math.round((Number(s.valor) || 0) * 100))})` });
-  }
-  // o que sai da conta amanhã
-  const mes = amanha.slice(0, 7);
+  // o que sai da conta: as mensais na véspera, as outras (ex.: anuais) com 3 dias de aviso
   for (const f of ctx.fixas) {
-    if (!f.active || f.periodicity !== "mensal" || Number(f.payment_day) !== diaAmanha) continue;
-    if (f.start_month && f.start_month > mes) continue;
-    if (f.end_month && f.end_month < mes) continue;
-    p.push({ id: `fixa:${f.id}:${amanha}`, tipo: "debito", cor: "#A3A69C", texto: `Amanhã sai: ${f.name} (${euros(f.amount_cents || 0)})` });
+    for (let falta = 1; falta <= (f.periodicity === "mensal" ? 1 : 3); falta++) {
+      const v = somaDias(d, falta);
+      if (!venceEm(f, v)) continue;
+      p.push({ id: `fixa:${f.id}:${v}`, tipo: "debito", cor: "#A3A69C", texto: `${falta === 1 ? "Amanhã sai" : `Daqui a ${falta} dias sai`}: ${f.name} (${euros(f.amount_cents || 0)})` });
+    }
   }
   for (const c of ctx.creditos) {
     if (c.status !== "ativo" || Number(c.payment_day) !== diaAmanha) continue;
