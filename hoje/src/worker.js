@@ -96,21 +96,19 @@ async function tentar(fn, fontes, nome) {
 
 async function lerContexto(env) {
   const fontes = {};
-  const [fin, itens, filhos, hoje] = await Promise.all([
-    tentar(() => lerFinance(env), fontes, "finance"),
+  const [ligacao, itens, filhos, hoje] = await Promise.all([
+    tentar(() => lerLigacao(env), fontes, "finance"),
     tentar(() => lerItens(env), fontes, "itens"),
     tentar(() => lerFilhos(env), fontes, "filhos"),
     tentar(() => lerHoje(env), fontes, "hoje")
   ]);
-  const vencId = fin?.finCfg?.vencimentoToken || env.VENC_ID || "";
+  const vencId = ligacao || env.VENC_ID || "";
   const escala = await tentar(() => lerEscala(env, vencId), fontes, "vencimento");
   return {
     fontes,
     escala: escala || {},
     tarefas: itens?.tarefas || [], prazos: itens?.prazos || [],
     eventos: filhos?.eventos || [], pausas: filhos?.pausas || [],
-    finCfg: fin?.finCfg || {}, rendimentos: fin?.rendimentos || [], fixas: fin?.fixas || [], creditos: fin?.creditos || [],
-    objetivos: fin?.objetivos || [], movPoupanca: fin?.movPoupanca || [], gastos: fin?.gastos || [], movimentos: fin?.movimentos || [],
     prefs: hoje?.prefs || PREFS_BASE, resolvidos: hoje?.resolvidos || new Set()
   };
 }
@@ -156,24 +154,12 @@ async function lerFilhos(env) {
   return { eventos, pausas };
 }
 
-async function lerFinance(env) {
+/* do Finance Control só interessa a ligação à app Vencimento (para saber a escala); o dinheiro vê-se lá */
+async function lerLigacao(env) {
   const u = await env.FIN.prepare("SELECT id FROM users ORDER BY created_at LIMIT 1").first();
   if (!u) throw new Error("Finance Control sem utilizador.");
-  const uid = u.id;
-  const { data: hoje } = hojeLisboa();
-  const desde = hoje.slice(0, 7) + "-01";
-  const q = (sql, ...p) => env.FIN.prepare(sql).bind(uid, ...p).all().then(x => x.results);
-  const [cfg, rendimentos, fixas, creditos, objetivos, movPoupanca, gastos, movimentos] = await Promise.all([
-    env.FIN.prepare("SELECT value FROM app_settings WHERE user_id = ?1 AND key = 'settings' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1").bind(uid).first(),
-    q("SELECT month, net_cents FROM income WHERE user_id = ?1 AND deleted_at IS NULL"),
-    q("SELECT id, name, amount_cents, periodicity, payment_day, start_month, end_month, active, credit_id FROM fixed_expenses WHERE user_id = ?1 AND deleted_at IS NULL"),
-    q("SELECT id, name, status, installment_cents, payment_day, balance_cents, initial_capital_cents, remaining_months, sort_order FROM credits WHERE user_id = ?1 AND deleted_at IS NULL"),
-    q("SELECT id, name, target_cents, initial_cents, monthly_cents, deadline, active FROM savings_goals WHERE user_id = ?1 AND deleted_at IS NULL"),
-    q("SELECT goal_id, amount_cents FROM savings_movements WHERE user_id = ?1 AND deleted_at IS NULL"),
-    q("SELECT date, amount_cents, payment_method, transaction_id FROM variable_expenses WHERE user_id = ?1 AND deleted_at IS NULL AND date >= ?2", desde),
-    q("SELECT id, date, amount_cents, kind, fixed_expense_id, credit_id, goal_id FROM bank_transactions WHERE user_id = ?1 AND deleted_at IS NULL AND date >= ?2", desde)
-  ]);
-  return { uid, finCfg: parse(cfg?.value, {}) || {}, rendimentos, fixas, creditos, objetivos, movPoupanca, gastos, movimentos };
+  const r = await env.FIN.prepare("SELECT json_extract(value, '$.vencimentoToken') AS t FROM app_settings WHERE user_id = ?1 AND key = 'settings' AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1").bind(u.id).first();
+  return r?.t || "";
 }
 
 async function lerHoje(env) {

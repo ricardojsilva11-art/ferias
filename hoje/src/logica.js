@@ -36,7 +36,6 @@ export function minutos(h) { if (!h || !/^\d{1,2}:\d{2}$/.test(h)) return null; 
 export function hhmm(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
 function diasNoMes(mes) { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); }
 function mesMenos(mes, n) { const [a, m] = mes.split("-").map(Number); const t = new Date(Date.UTC(a, m - 1 - n, 1)); return t.toISOString().slice(0, 7); }
-function euros(c) { return (Math.round(c) / 100).toLocaleString("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; }
 
 /* ---------- miúdos ---------- */
 export function miudosComigo(prefs, d) {
@@ -140,22 +139,9 @@ function proximaOcorrencia(data, rep, desde) {
   }
   return x;
 }
-const CADA = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
-/* uma despesa fixa vence neste dia? (mesma regra do Finance Control: conta os meses a partir do primeiro) */
-function venceEm(f, d) {
-  const mes = d.slice(0, 7);
-  if (!f.active || Number(f.payment_day) !== Number(d.slice(8))) return false;
-  if ((f.start_month && f.start_month > mes) || (f.end_month && f.end_month < mes)) return false;
-  const n = CADA[f.periodicity] || 1;
-  if (n === 1) return true;
-  if (!f.start_month) return false;
-  const conta = m => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
-  return (conta(mes) - conta(f.start_month)) % n === 0;
-}
 
 function pendentesDoDia(ctx, d, eHoje, eventos, turno, turnoOntem, comigo) {
   const p = [];
-  const amanha = somaDias(d, 1), diaAmanha = Number(amanha.slice(8));
   // conflitos: atividade dos miúdos durante o turno
   if (comigo) {
     const ocup = [];
@@ -182,71 +168,7 @@ function pendentesDoDia(ctx, d, eHoje, eventos, turno, turnoOntem, comigo) {
     const falta = difDias(d, prox), aviso = Number(z.aviso) || 7;
     if (falta >= 0 && falta <= aviso) p.push({ id: `prazo:${z.id}:${prox}`, tipo: "prazo", cor: "#FFB547", texto: falta === 0 ? `${z.nome}: termina hoje` : `${z.nome}: faltam ${falta} dia${falta > 1 ? "s" : ""}` });
   }
-  // o que sai da conta: as mensais na véspera, as outras (ex.: anuais) com 3 dias de aviso
-  for (const f of ctx.fixas) {
-    for (let falta = 1; falta <= (f.periodicity === "mensal" ? 1 : 3); falta++) {
-      const v = somaDias(d, falta);
-      if (!venceEm(f, v)) continue;
-      p.push({ id: `fixa:${f.id}:${v}`, tipo: "debito", cor: "#A3A69C", texto: `${falta === 1 ? "Amanhã sai" : `Daqui a ${falta} dias sai`}: ${f.name} (${euros(f.amount_cents || 0)})` });
-    }
-  }
-  for (const c of ctx.creditos) {
-    if (c.status !== "ativo" || Number(c.payment_day) !== diaAmanha) continue;
-    if (ctx.fixas.some(f => f.credit_id === c.id)) continue;
-    p.push({ id: `cred:${c.id}:${amanha}`, tipo: "debito", cor: "#A3A69C", texto: `Amanhã sai a prestação: ${c.name} (${euros(c.installment_cents || 0)})` });
-  }
   return p.filter(x => !ctx.resolvidos.has(x.id));
-}
-
-/* ---------- dinheiro ---------- */
-export function dinheiro(ctx, hoje) {
-  const mes = hoje.slice(0, 7), offset = Number(ctx.finCfg?.incomeOffset ?? 1) || 0;
-  const mesRend = mesMenos(mes, offset);
-  const ativoNoMes = f => f.active && (!f.start_month || f.start_month <= mes) && (!f.end_month || f.end_month >= mes);
-  const DIV = { mensal: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
-  const rendimento = ctx.rendimentos.filter(r => r.month === mesRend).reduce((s, r) => s + (r.net_cents || 0), 0);
-  const fixas = ctx.fixas.filter(ativoNoMes).reduce((s, f) => s + Math.round((f.amount_cents || 0) / (DIV[f.periodicity] || 1)), 0);
-  const creditos = ctx.creditos.filter(c => c.status === "ativo" && !ctx.fixas.some(f => f.credit_id === c.id)).reduce((s, c) => s + (c.installment_cents || 0), 0);
-  const poupanca = ctx.objetivos.filter(g => g.active).reduce((s, g) => s + (g.monthly_cents || 0), 0);
-  // gastos do mês: gastos registados + movimentos do extrato que ainda não estão ligados a nada
-  const gastos = ctx.gastos.filter(g => (g.date || "").startsWith(mes)).map(g => ({ data: g.date, c: Math.abs(g.amount_cents || 0), tx: g.transaction_id, mbway: g.payment_method === "mbway" }));
-  const ligados = new Set(gastos.map(g => g.tx).filter(Boolean));
-  const soltos = gastos.filter(g => !g.tx);
-  for (const t of ctx.movimentos) {
-    if (!(t.date || "").startsWith(mes) || ligados.has(t.id)) continue;
-    if (t.kind && t.kind !== "saida") continue;
-    if (t.fixed_expense_id || t.credit_id || t.goal_id) continue;
-    const c = Math.abs(t.amount_cents || 0); if (!c || (t.amount_cents || 0) > 0) continue;
-    // o mesmo gasto já registado pelo atalho (mesmo valor, até 2 dias de diferença) não conta duas vezes
-    const i = soltos.findIndex(g => g.c === c && Math.abs(difDias(g.data, t.date)) <= 2);
-    if (i >= 0) { soltos.splice(i, 1); continue; }
-    gastos.push({ data: t.date, c });
-  }
-  const gastoAntes = gastos.filter(g => g.data < hoje).reduce((s, g) => s + g.c, 0);
-  const gastoHoje = gastos.filter(g => g.data === hoje).reduce((s, g) => s + g.c, 0);
-  const diasRestantes = diasNoMes(mes) - Number(hoje.slice(8)) + 1;
-  const livreInicioHoje = rendimento - fixas - creditos - poupanca - gastoAntes;
-  const porDia = Math.floor(livreInicioHoje / diasRestantes);
-  return {
-    temRendimento: rendimento > 0,
-    rendimento, fixas, creditos, poupanca,
-    gastoMes: gastoAntes + gastoHoje, gastoHoje, diasRestantes,
-    porDia, podesHoje: porDia - gastoHoje,
-    livreMes: livreInicioHoje - gastoHoje
-  };
-}
-
-function resumoCreditos(ctx) {
-  return ctx.creditos.filter(c => c.status !== "liquidado").sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99)).map(c => {
-    const pago = c.initial_capital_cents && c.balance_cents != null ? Math.max(0, Math.min(1, 1 - c.balance_cents / c.initial_capital_cents)) : null;
-    return { id: c.id, nome: c.name, prestacao: c.installment_cents || 0, saldo: c.balance_cents, inicial: c.initial_capital_cents, pago, dia: c.payment_day || null, mesesFalta: c.remaining_months || null };
-  });
-}
-function resumoObjetivos(ctx) {
-  return ctx.objetivos.filter(g => g.active).map(g => {
-    const atual = (g.initial_cents || 0) + ctx.movPoupanca.filter(m => m.goal_id === g.id).reduce((s, m) => s + (m.amount_cents || 0), 0);
-    return { id: g.id, nome: g.name, alvo: g.target_cents || 0, atual, pct: g.target_cents ? Math.max(0, Math.min(1, atual / g.target_cents)) : null, prazo: g.deadline || null };
-  });
 }
 
 /* ---------- tudo junto ---------- */
@@ -277,11 +199,8 @@ export function montarResumo(ctx, agora = new Date(), nDias = 8) {
     gerado: agora.getTime(), hoje, hora,
     prefs, horas,
     dias: dias.slice(1),
-    dinheiro: dinheiro(ctx, hoje),
     tarefas: ctx.tarefas.filter(t => !t.del && !t.feito).sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || ""))),
     prazos: ctx.prazos.filter(z => !z.del).map(z => ({ ...z, prox: proximaOcorrencia(z.data, z.rep, hoje) })).sort((a, b) => (a.prox || "9").localeCompare(b.prox || "9")),
-    creditos: resumoCreditos(ctx),
-    objetivos: resumoObjetivos(ctx),
     fontes: ctx.fontes || {}
   };
 }

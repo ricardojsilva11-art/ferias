@@ -1,6 +1,6 @@
 // Testes da lógica do Hoje com dados de exemplo (node scripts/test.mjs)
 import assert from "node:assert/strict";
-import { montarResumo, miudosComigo, dinheiro, somaDias, PREFS_BASE } from "../src/logica.js";
+import { montarResumo, miudosComigo, somaDias, PREFS_BASE } from "../src/logica.js";
 
 const agora = new Date("2026-12-10T08:15:00Z"); // quinta, 08:15 em Lisboa
 const escala = { "2026-12-09": { s: "N" }, "2026-12-10": { s: "N" }, "2026-12-11": { s: "N" }, "2026-12-13": { s: "-" }, "2026-12-15": { s: "T" } };
@@ -14,14 +14,6 @@ const ctx = {
     { id: "e3", child: "afonso", title: "Matemática A", start: "13:30", end: "15:00", type: "escola", weekdays: [4], from: "2026-11-13", until: "2027-06-30" }
   ],
   pausas: [{ id: "natal", from: "2026-12-16", until: "2027-01-03", kids: ["afonso", "noah", "gabriel"], title: "Férias de Natal" }],
-  finCfg: { incomeOffset: 1 },
-  rendimentos: [{ month: "2026-11", net_cents: 300000 }],
-  fixas: [{ id: "f1", name: "Renda", amount_cents: 100000, periodicity: "mensal", payment_day: 11, active: 1 }, { id: "f2", name: "Anual", amount_cents: 0, periodicity: "anual", payment_day: 13, start_month: "2025-12", active: 1 }, { id: "f3", name: "Outro mês", amount_cents: 0, periodicity: "anual", payment_day: 11, start_month: "2026-01", active: 1 }],
-  creditos: [{ id: "c1", name: "Crédito auto", status: "ativo", installment_cents: 15954, payment_day: 20, balance_cents: 500000, initial_capital_cents: 1000000 }],
-  objetivos: [{ id: "g1", name: "Entrada da casa", target_cents: 2000000, initial_cents: 500000, monthly_cents: 20000, active: 1 }],
-  movPoupanca: [{ goal_id: "g1", amount_cents: 100000 }],
-  gastos: [{ date: "2026-12-03", amount_cents: 5000, payment_method: "mbway" }, { date: "2026-12-10", amount_cents: 1250, payment_method: "mbway" }],
-  movimentos: [{ id: "b1", date: "2026-12-04", amount_cents: -5000, kind: "saida" }, { id: "b2", date: "2026-12-05", amount_cents: -2000, kind: "saida" }],
   prefs: { ...PREFS_BASE, miudos: { ...PREFS_BASE.miudos, modo: "alternadas", inicio: "2026-12-07", ciclo: 14, comigo: 7 } },
   resolvidos: new Set()
 };
@@ -47,9 +39,8 @@ assert.ok(textos.some(t => t.includes("Medicina")), "tarefa de hoje");
 assert.ok(textos.some(t => t.includes("Antiga") && t.includes("atrasada")), "tarefa atrasada");
 assert.ok(!textos.some(t => t.includes("Feita")));
 assert.ok(textos.some(t => t.includes("Seguro do carro: faltam 5 dias")));
-assert.ok(textos.some(t => t.startsWith("Daqui a 3 dias sai: Anual")));
-assert.ok(!textos.some(t => t.includes("Outro mês")));
-assert.ok(textos.some(t => t.startsWith("Amanhã sai: Renda")));
+assert.ok(!textos.some(t => /sai:|€/.test(t)), "o dinheiro vive no Finance Control");
+assert.ok(!("dinheiro" in r) && !("creditos" in r));
 assert.deepEqual(r.tarefas.map(t => t.id), ["t2", "t1"], "lista só as tarefas por fazer, por data");
 assert.equal(r.prazos[0].prox, "2026-12-15");
 // férias escolares escondem atividades
@@ -61,15 +52,6 @@ assert.equal(miudosComigo(ctx.prefs, "2026-12-14"), false);
 assert.equal(miudosComigo(ctx.prefs, "2026-12-21"), true);
 assert.equal(miudosComigo({ miudos: { modo: "nao" } }, "2026-12-14"), null);
 assert.equal(miudosComigo({ miudos: { modo: "nao", excecoes: { "2026-12-14": true } } }, "2026-12-14"), true);
-// dinheiro: 3000 − 1000 − 159,54 − 200 − gastos antes de hoje (50 + 20; os 50 do extrato são o mesmo gasto do atalho)
-const din = dinheiro(ctx, "2026-12-10");
-assert.equal(din.gastoMes, 5000 + 2000 + 1250);
-const livre = 300000 - 100000 - 15954 - 20000 - 7000;
-assert.equal(din.porDia, Math.floor(livre / 22));
-assert.equal(din.podesHoje, Math.floor(livre / 22) - 1250);
-// poupança e créditos
-assert.equal(r.objetivos[0].atual, 600000);
-assert.equal(r.creditos[0].pago, 0.5);
 // a pendente resolvida desaparece
 const id = d0.pendentes[0].id;
 const r2 = montarResumo({ ...ctx, resolvidos: new Set([id]) }, agora);
@@ -83,14 +65,6 @@ assert.equal(dm.arcos.find(a => a.tipo === "treino").ini, 15 * 60, "treino às 1
 const df = montarResumo({ ...ctx, escala: {} }, agora).dias[0];
 assert.equal(df.arcos.find(a => a.tipo === "treino").ini, 600);
 assert.equal(somaDias("2026-12-31", 1), "2027-01-01");
-// transferências entre contas e prestações (classificadas no Finance Control) não são gasto
-{
-  const ctxT = { ...ctx, movimentos: [...ctx.movimentos,
-    { id: "b3", date: "2026-12-06", amount_cents: -59500, kind: "transferencia" },
-    { id: "b4", date: "2026-12-06", amount_cents: -15954, kind: "credito" },
-    { id: "b5", date: "2026-12-06", amount_cents: -10000, kind: "poupanca" }] };
-  assert.equal(dinheiro(ctxT, "2026-12-10").gastoMes, din.gastoMes);
-}
 console.log("Todos os testes passaram.");
 
 // ---------- segurança do acesso ----------

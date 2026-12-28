@@ -30,8 +30,7 @@ binding = "FILHOS"
 database_name = "filhos"
 database_id = "b5c54d59-66dd-4e6a-adc4-6a2b606492e2"
 
-# Finance Control: rendimento, fixas, créditos, gastos, poupança
-# (leitura; escrita só de novos gastos vindos do atalho)
+# Finance Control: lê só a ligação à app Vencimento; escreve os gastos do atalho do MB WAY
 [[d1_databases]]
 binding = "FIN"
 database_name = "finance"
