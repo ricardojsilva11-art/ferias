@@ -156,7 +156,7 @@ function pendentesDoDia(ctx, d, eHoje, eventos, turno, turnoOntem, comigo) {
       if (ocup.some(([x, y]) => a < y && b > x)) p.push({ id: `conflito:${e.id}:${d}`, tipo: "conflito", cor: "#FFB547", texto: `${e.ini} ${e.nome}, ${e.titulo}. Estás no turno: quem leva?` });
     }
   }
-  // tarefas do dia.
+  // tarefas
   for (const t of ctx.tarefas) {
     if (t.del || t.feito || !t.data) continue;
     if (t.data === d || (eHoje && t.data < d)) {
@@ -273,6 +273,8 @@ export function montarResumo(ctx, agora = new Date(), nDias = 8) {
     prefs, horas,
     dias: dias.slice(1),
     dinheiro: dinheiro(ctx, hoje),
+    tarefas: ctx.tarefas.filter(t => !t.del && !t.feito).sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || ""))),
+    prazos: ctx.prazos.filter(z => !z.del).map(z => ({ ...z, prox: proximaOcorrencia(z.data, z.rep, hoje) })).sort((a, b) => (a.prox || "9").localeCompare(b.prox || "9")),
     creditos: resumoCreditos(ctx),
     objetivos: resumoObjetivos(ctx),
     fontes: ctx.fontes || {}

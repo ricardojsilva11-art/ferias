@@ -12,7 +12,7 @@ rules = [
   { type = "Data", globs = ["**/*.png"], fallthrough = false }
 ]
 
-# Base própria: definições, sessões e pendentes resolvidos
+# Base própria: definições, sessões, tarefas, prazos e pendentes resolvidos
 [[d1_databases]]
 binding = "HOJE"
 database_name = "hoje"
@@ -24,11 +24,11 @@ binding = "VENC"
 database_name = "vencimento"
 database_id = "2d0abc35-f5b6-4212-96ed-92a6d4d8b5a8"
 
-# App dia.: horas dos turnos, tarefas, prazos, assinaturas (só leitura)
+# App Carteira: assinaturas (só leitura)
 [[d1_databases]]
-binding = "DIA"
-database_name = "dia"
-database_id = "e2692b96-58de-4280-99d9-c6a40cbd4f4e"
+binding = "CART"
+database_name = "carteira"
+database_id = "47cbbac8-c6c3-4a3e-b61d-f2159a890396"
 
 # App Os Meus Filhos: atividades e férias escolares (só leitura)
 [[d1_databases]]

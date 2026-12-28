@@ -47,7 +47,8 @@ async function preparar(env) {
   await env.HOJE.batch([
     env.HOJE.prepare("CREATE TABLE IF NOT EXISTS cfg (k TEXT PRIMARY KEY, v TEXT NOT NULL, upd INTEGER NOT NULL)"),
     env.HOJE.prepare("CREATE TABLE IF NOT EXISTS sessoes (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, nome TEXT, criado INTEGER NOT NULL, visto INTEGER NOT NULL)"),
-    env.HOJE.prepare("CREATE TABLE IF NOT EXISTS resolvidos (id TEXT PRIMARY KEY, data TEXT NOT NULL, upd INTEGER NOT NULL)")
+    env.HOJE.prepare("CREATE TABLE IF NOT EXISTS resolvidos (id TEXT PRIMARY KEY, data TEXT NOT NULL, upd INTEGER NOT NULL)"),
+    env.HOJE.prepare("CREATE TABLE IF NOT EXISTS itens (id TEXT PRIMARY KEY, tipo TEXT NOT NULL, v TEXT NOT NULL, upd INTEGER NOT NULL)")
   ]);
   preparado = true;
 }
@@ -95,9 +96,10 @@ async function tentar(fn, fontes, nome) {
 
 async function lerContexto(env) {
   const fontes = {};
-  const [fin, dia, filhos, hoje] = await Promise.all([
+  const [fin, assinaturas, itens, filhos, hoje] = await Promise.all([
     tentar(() => lerFinance(env), fontes, "finance"),
-    tentar(() => lerDia(env), fontes, "dia"),
+    tentar(() => lerCarteira(env), fontes, "carteira"),
+    tentar(() => lerItens(env), fontes, "itens"),
     tentar(() => lerFilhos(env), fontes, "filhos"),
     tentar(() => lerHoje(env), fontes, "hoje")
   ]);
@@ -106,8 +108,7 @@ async function lerContexto(env) {
   return {
     fontes,
     escala: escala || {},
-    horas: dia?.horas || null,
-    tarefas: dia?.tarefas || [], prazos: dia?.prazos || [], assinaturas: dia?.assinaturas || [],
+    tarefas: itens?.tarefas || [], prazos: itens?.prazos || [], assinaturas: assinaturas || [],
     eventos: filhos?.eventos || [], pausas: filhos?.pausas || [],
     finCfg: fin?.finCfg || {}, rendimentos: fin?.rendimentos || [], fixas: fin?.fixas || [], creditos: fin?.creditos || [],
     objetivos: fin?.objetivos || [], movPoupanca: fin?.movPoupanca || [], gastos: fin?.gastos || [], movimentos: fin?.movimentos || [],
@@ -121,22 +122,34 @@ async function lerEscala(env, vencId) {
   return parse(r?.dias, {}) || {};
 }
 
-async function chaveDia(env) {
-  const r = await env.DIA.prepare("SELECT k, COUNT(*) AS n FROM itens GROUP BY k ORDER BY n DESC LIMIT 1").first();
-  return r?.k || null;
+/* assinaturas da Carteira: só essa lista, da conta principal (a que tem mais movimentos) */
+async function lerCarteira(env) {
+  const c = await lerCfg(env, "carteira");
+  const r = await env.CART.prepare("SELECT json_extract(v, '$.assinaturas') AS a FROM estado WHERE k LIKE 'st:%' AND (?1 = '' OR substr(k, 1, length(?1)) = ?1) ORDER BY json_array_length(v, '$.ops') DESC LIMIT 1").bind(c?.prefixo || "").first();
+  return (parse(r?.a, []) || []).filter(x => x && !x.del);
 }
-async function lerDia(env) {
-  const k = await chaveDia(env);
-  if (!k) return null;
-  const [cfg, itens] = await Promise.all([
-    env.DIA.prepare("SELECT json_extract(v, '$.cfg.horas') AS horas FROM estado WHERE k = ?1 OR k = ?2 ORDER BY (k = ?1) DESC LIMIT 1").bind(k, "old:" + k).first(),
-    env.DIA.prepare("SELECT col, v FROM itens WHERE k = ?1 AND col IN ('tarefas','prazos','assinaturas')").bind(k).all()
-  ]);
-  const out = { horas: null, tarefas: [], prazos: [], assinaturas: [] };
-  const h = parse(cfg?.horas);
-  if (h && typeof h === "object") out.horas = h;
-  for (const r of itens.results) { const v = parse(r.v); if (v && !v.del) out[r.col].push(v); }
+
+/* tarefas e prazos da própria app */
+async function lerItens(env) {
+  const r = await env.HOJE.prepare("SELECT tipo, v FROM itens").all();
+  const out = { tarefas: [], prazos: [] };
+  for (const x of r.results) { const v = parse(x.v); if (v) (x.tipo === "prazo" ? out.prazos : out.tarefas).push(v); }
   return out;
+}
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const dataValida = d => DATA.test(d || "") && !Number.isNaN(Date.parse(d)) && new Date(d + "T00:00:00Z").toISOString().slice(0, 10) === d;
+async function gravarItem(env, b) {
+  const tipo = b.tipo === "prazo" ? "prazo" : "tarefa";
+  const id = /^[a-z0-9-]{1,60}$/i.test(b.id || "") ? b.id : crypto.randomUUID();
+  if (b.apagar) { await env.HOJE.prepare("DELETE FROM itens WHERE id = ?1").bind(id).run(); return { ok: true, id }; }
+  const nome = String(b.nome || "").trim().slice(0, 160);
+  if (!nome) throw new Erro(400, "Escreve o nome.");
+  if (!dataValida(b.data)) throw new Erro(400, "Escolhe uma data válida.");
+  const v = tipo === "prazo"
+    ? { id, nome, data: b.data, rep: [0, 1, 3, 6, 12].includes(Number(b.rep)) ? Number(b.rep) : 0, aviso: Math.max(1, Math.min(120, Math.round(Number(b.aviso)) || 7)) }
+    : { id, t: nome, data: b.data, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(b.hora || "") ? b.hora : "", feito: false };
+  await env.HOJE.prepare("INSERT INTO itens (id, tipo, v, upd) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET tipo = excluded.tipo, v = excluded.v, upd = excluded.upd").bind(id, tipo, JSON.stringify(v), Date.now()).run();
+  return { ok: true, id };
 }
 
 async function lerFilhos(env) {
@@ -306,12 +319,15 @@ async function api(req, env, url) {
     await gravarCfg(env, "prefs", novo);
     return json({ ok: true, prefs: novo });
   }
+  if (p === "/api/item" && m === "POST") return json(await gravarItem(env, await lerCorpo(req)));
   if (p === "/api/resolver" && m === "POST") {
     const b = await lerCorpo(req);
     const id = String(b.id || "").slice(0, 200);
     if (!id) throw new Erro(400, "Falta o pendente.");
     if (b.desfazer) await env.HOJE.prepare("DELETE FROM resolvidos WHERE id = ?1").bind(id).run();
     else await env.HOJE.prepare("INSERT OR REPLACE INTO resolvidos (id, data, upd) VALUES (?1, ?2, ?3)").bind(id, hojeLisboa().data, Date.now()).run();
+    // uma tarefa resolvida fica mesmo feita (não volta a aparecer como atrasada)
+    if (id.startsWith("tarefa:")) await env.HOJE.prepare("UPDATE itens SET v = json_set(v, '$.feito', json(?2)), upd = ?3 WHERE id = ?1 AND tipo = 'tarefa'").bind(id.slice(7), b.desfazer ? "false" : "true", Date.now()).run();
     return json({ ok: true });
   }
   if (p === "/api/token-atalho" && m === "POST") {

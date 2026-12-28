@@ -50,6 +50,8 @@ assert.ok(!textos.some(t => t.includes("Feita")));
 assert.ok(textos.some(t => t.includes("Seguro do carro: faltam 5 dias")));
 assert.ok(textos.some(t => t.includes("spotify renova amanhã")));
 assert.ok(textos.some(t => t.startsWith("Amanhã sai: Renda")));
+assert.deepEqual(r.tarefas.map(t => t.id), ["t2", "t1"], "lista só as tarefas por fazer, por data");
+assert.equal(r.prazos[0].prox, "2026-12-15");
 // férias escolares escondem atividades
 const d17 = r.dias.find(d => d.data === "2026-12-17");
 assert.equal(d17.pausaEscolar, "Férias de Natal");

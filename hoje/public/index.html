@@ -132,7 +132,7 @@ async function atualizar() {
     LS.set("dados", d);
   } catch (e) { estado.offline = !navigator.onLine || /fetch|network|Load failed/i.test(e.message); if (!estado.offline) estado.erro = e.message; }
   estado.aCarregar = false;
-  desenhar();
+  if (!estado.item) desenhar();
 }
 async function esvaziarFila() {
   while (estado.fila.length) {
@@ -252,13 +252,14 @@ function vistaHoje() {
 
 function vistaTudo() {
   const D = estado.dados;
-  if (estado.sub) return ({ semana: subSemana, dinheiro: subDinheiro, filhos: subFilhos, miudos: subMiudos, definicoes: subDefinicoes, atalho: subAtalho })[estado.sub]?.() || "";
+  if (estado.sub) return ({ semana: subSemana, dinheiro: subDinheiro, filhos: subFilhos, miudos: subMiudos, itens: subItens, definicoes: subDefinicoes, atalho: subAtalho })[estado.sub]?.() || "";
   const din = D?.dinheiro || {}, obj = D?.objetivos || [];
   const casa = obj.find(o => /casa/i.test(o.nome)) || obj[0];
   const linhas = [
     ["semana", "A semana", "Turnos, miúdos e treinos lado a lado"],
     ["filhos", "Filhos", "Atividades do Afonso, do Noah e do Gabriel"],
     ["dinheiro", "Dinheiro", din.temRendimento ? `Livre este mês: ${euros(din.livreMes)}` : "Gastos, fixas, créditos e poupança"],
+    ["itens", "Tarefas e prazos", `${(D?.tarefas || []).length} por fazer · ${(D?.prazos || []).length} ${(D?.prazos || []).length === 1 ? "prazo" : "prazos"}`],
     ["miudos", "Dias com os miúdos", "Quando estão contigo"],
     ["atalho", "Atalho do MB WAY", "Registar gastos em 2 segundos"],
     ["definicoes", "Definições", "Treino, escola e sessão"]
@@ -271,7 +272,7 @@ function vistaTudo() {
   </main>`;
 }
 function fontesTexto(D) {
-  const f = D?.fontes || {}, nomes = { vencimento: "Vencimento", dia: "dia.", filhos: "Os Meus Filhos", finance: "Finance Control" };
+  const f = D?.fontes || {}, nomes = { vencimento: "Vencimento", carteira: "Carteira", filhos: "Os Meus Filhos", finance: "Finance Control" };
   const mal = Object.entries(nomes).filter(([k]) => f[k] && f[k] !== "ok").map(([, n]) => n);
   return mal.length ? `Não consegui ler: ${mal.join(", ")}.` : "";
 }
@@ -312,6 +313,27 @@ function subDinheiro() {
     </form>
     ${cred.length ? `<div class="rot">Créditos</div><div class="lista">${cred.map(c => `<div class="linha"><span class="t">${esc(c.nome)}<small>${esc(euros2(c.prestacao))}/mês${c.dia ? ` · dia ${c.dia}` : ""}${c.mesesFalta ? ` · faltam ${c.mesesFalta} meses` : ""}</small>${c.pago != null ? `<div class="barra"><i style="width:${(c.pago * 100).toFixed(1)}%"></i></div>` : ""}</span><span class="v">${c.pago != null ? Math.round(c.pago * 100) + " %" : ""}</span></div>`).join("")}</div>` : ""}
     ${obj.length ? `<div class="rot">Poupança</div><div class="lista">${obj.map(o => `<div class="linha"><span class="t">${esc(o.nome)}<small>${esc(euros(o.atual))} de ${esc(euros(o.alvo))}</small>${o.pct != null ? `<div class="barra"><i style="width:${(o.pct * 100).toFixed(1)}%"></i></div>` : ""}</span><span class="v">${o.pct != null ? Math.round(o.pct * 100) + " %" : ""}</span></div>`).join("")}</div>` : ""}
+  </main>`;
+}
+function subItens() {
+  const D = estado.dados; if (!D) return "<main></main>";
+  const e = estado.item, REP = { 0: "Não se repete", 1: "Todos os meses", 3: "De 3 em 3 meses", 6: "De 6 em 6 meses", 12: "Todos os anos" };
+  const form = e ? `<form id="fItem" class="cartao" style="display:flex;flex-direction:column;gap:10px">
+    <b>${e.tipo === "prazo" ? (e.id ? "Editar prazo" : "Novo prazo") : (e.id ? "Editar tarefa" : "Nova tarefa")}</b>
+    <label class="campo">Nome<input type="text" id="iNome" maxlength="160" required value="${esc(e.nome || "")}"></label>
+    <div class="grelha"><label class="campo">Data<input type="date" id="iData" required value="${esc(e.data || agoraLisboa().data)}"></label>${e.tipo === "prazo"
+      ? `<label class="campo">Avisar (dias antes)<input type="number" id="iAviso" min="1" max="120" value="${esc(e.aviso || 7)}"></label>`
+      : `<label class="campo">Hora<input type="time" id="iHora" value="${esc(e.hora || "")}"></label>`}</div>
+    ${e.tipo === "prazo" ? `<label class="campo">Repete-se<select id="iRep">${Object.entries(REP).map(([k, t]) => `<option value="${k}"${Number(e.rep || 0) === Number(k) ? " selected" : ""}>${t}</option>`).join("")}</select></label>` : ""}
+    <button class="botao" type="submit">Guardar</button><button class="botao sec" type="button" id="bItemNao">Cancelar</button>
+    ${e.id ? `<button class="botao sec" type="button" id="bItemApagar" style="color:var(--ver)">Apagar</button>` : ""}
+    <div id="iMsg" role="status" style="font-size:13px;color:var(--mut)"></div></form>` : "";
+  const linha = (tipo, x, nome, sub) => `<button class="linha" data-item="${tipo}:${esc(x.id)}"><span class="t">${esc(nome)}<small>${esc(sub)}</small></span></button>`;
+  const T = D.tarefas || [], P = D.prazos || [];
+  return `<main>${voltar}<h2 style="margin:0">Tarefas e prazos</h2>
+  ${form || `<div class="grelha"><button class="botao" data-novo="tarefa">Nova tarefa</button><button class="botao sec" data-novo="prazo">Novo prazo</button></div>`}
+  <div class="rot">Tarefas</div>${T.length ? `<div class="lista">${T.map(t => linha("tarefa", t, t.t, rotuloData(t.data) + (t.hora ? ` às ${t.hora}` : "") + (t.data < D.hoje ? " · atrasada" : ""))).join("")}</div>` : `<div class="vazio">Sem tarefas por fazer.</div>`}
+  <div class="rot">Prazos</div>${P.length ? `<div class="lista">${P.map(z => linha("prazo", z, z.nome, `${rotuloData(z.prox || z.data)} ${(z.prox || z.data).slice(0, 4)} · ${REP[z.rep || 0].toLowerCase()} · avisa ${z.aviso || 7} dias antes`)).join("")}</div>` : `<div class="vazio">Sem prazos.</div>`}
   </main>`;
 }
 function subMiudos() {
@@ -355,7 +377,7 @@ function subDefinicoes() {
     <button class="linha" id="bAtualizar"><span class="t">Atualizar agora</span></button>
     <button class="linha" id="bSair"><span class="t" style="color:var(--ver)">Sair neste aparelho</span></button>
   </div>
-  <p style="font-size:12px;color:var(--mut)">Os dados vêm da app Vencimento (turnos), do dia. (horas dos turnos, tarefas, prazos), da Os Meus Filhos (atividades) e do Finance Control (dinheiro). O Hoje só os lê; o único registo que faz é o gasto do atalho, no Finance Control.</p>
+  <p style="font-size:12px;color:var(--mut)">Os dados vêm da app Vencimento (turnos), da Carteira (assinaturas), da Os Meus Filhos (atividades) e do Finance Control (dinheiro). O Hoje só os lê; o único registo que faz noutra app é o gasto do atalho, no Finance Control. As tarefas e os prazos ficam aqui.</p>
   </main>`;
 }
 function subAtalho() {
@@ -420,8 +442,8 @@ async function guardarPrefs(parcial, msgSel) {
   } catch (e) { if (msgSel && $(msgSel)) $(msgSel).textContent = e.message; }
 }
 function ligar() {
-  document.querySelectorAll("[data-vista]").forEach(b => b.onclick = () => { estado.vista = b.dataset.vista; estado.sub = null; if (b.dataset.vista === "hoje") estado.diaSel = null; desenhar(); scrollTo(0, 0); });
-  document.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { estado.sub = b.dataset.sub || null; estado.tokenAtalho = null; desenhar(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-vista]").forEach(b => b.onclick = () => { estado.vista = b.dataset.vista; estado.sub = null; estado.item = null; if (b.dataset.vista === "hoje") estado.diaSel = null; desenhar(); scrollTo(0, 0); });
+  document.querySelectorAll("[data-sub]").forEach(b => b.onclick = () => { estado.sub = b.dataset.sub || null; estado.tokenAtalho = null; estado.item = null; desenhar(); scrollTo(0, 0); });
   document.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => { estado.vista = "tudo"; estado.sub = b.dataset.ir; desenhar(); scrollTo(0, 0); });
   document.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { estado.diaSel = b.dataset.dia || null; desenhar(); });
   document.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => { estado.vista = "hoje"; estado.sub = null; estado.diaSel = b.dataset.abrir === agoraLisboa().data ? null : b.dataset.abrir; desenhar(); scrollTo(0, 0); });
@@ -431,6 +453,21 @@ function ligar() {
     enviar("/api/resolver", "POST", { id });
     desenhar();
   });
+  document.querySelectorAll("[data-novo]").forEach(b => b.onclick = () => { estado.item = { tipo: b.dataset.novo }; desenhar(); $("#iNome")?.focus(); });
+  document.querySelectorAll("[data-item]").forEach(b => b.onclick = () => {
+    const [tipo, id] = b.dataset.item.split(/:(.*)/s), x = (tipo === "prazo" ? estado.dados.prazos : estado.dados.tarefas).find(y => y.id === id); if (!x) return;
+    estado.item = { ...x, tipo, nome: x.nome || x.t, data: x.prox || x.data }; desenhar(); scrollTo(0, 0);
+  });
+  const fI = $("#fItem");
+  if (fI) {
+    const manda = async corpo => {
+      try { await pedir("/api/item", { method: "POST", body: JSON.stringify(corpo) }); estado.item = null; estado.dados = await pedir("/api/hoje"); LS.set("dados", estado.dados); desenhar(); }
+      catch (e) { const m = $("#iMsg"); if (m) m.textContent = navigator.onLine ? e.message : "Sem rede. Tenta outra vez quando tiveres internet."; }
+    };
+    fI.onsubmit = ev => { ev.preventDefault(); const e = estado.item; manda({ tipo: e.tipo, id: e.id, nome: $("#iNome").value, data: $("#iData").value, hora: $("#iHora")?.value, aviso: $("#iAviso")?.value, rep: $("#iRep")?.value }); };
+    $("#bItemNao").onclick = () => { estado.item = null; desenhar(); };
+    const bA = $("#bItemApagar"); if (bA) bA.onclick = () => { if (confirm("Apagar?")) manda({ tipo: estado.item.tipo, id: estado.item.id, apagar: true }); };
+  }
   const fT = $("#fTreino"); if (fT) fT.onsubmit = ev => { ev.preventDefault(); guardarPrefs({ treino: { manha: $("#tManha").value, tarde: $("#tTarde").value, duracao: Number($("#tDur").value) } }, "#tMsg"); };
   const esc2 = $("#escola"); if (esc2) esc2.onchange = () => guardarPrefs({ mostrarEscola: esc2.checked });
   const fM = $("#fMiudos");
