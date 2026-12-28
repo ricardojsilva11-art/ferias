@@ -32,7 +32,7 @@ const aviso = t => { const e = $("#aviso"); e.textContent = t; e.hidden = false;
 /* ---------- estado e sincronização ---------- */
 const VAZIO = { daily: [], runs: [], plan: [], routines: [], workouts: [], shifts: [], sync: null, turnos: {} };
 let token = guarda.ler("token", null), D = { ...VAZIO, ...guarda.ler("dados", {}) }, fila = guarda.ler("fila", {}), ativo = guarda.ler("ativo", null);
-let ui = { ecra: "hoje", modo: null, mus: null, per: "semana", sem: 0 }, aSinc = false, repetir = false, rede = null;
+let ui = { ecra: "hoje", modo: null, mus: null, per: "semana", sem: 0, vista: "7", sc: 0 }, aSinc = false, repetir = false, rede = null;
 const CH = { workouts: "id", plan: "day", routines: "id" };
 const semFila = () => !Object.values(fila).some(o => Object.keys(o).length);
 
@@ -208,15 +208,21 @@ const CORPO = "M0 40 L8 40 L10 56 L28 63 Q45 68 47 90 L52 130 L59 170 L55 186 L4
 const PARTES = [[95, "Frente", { "Peito": "M1 72 L23 68 Q34 78 32 93 Q18 104 1 98 Z", "Ombro": DELT, "Bíceps": BR, "Abdominais": "M1 102 L16 104 L15 158 L1 178 Z", "Quadríceps": "M10 190 L32 184 Q35 222 30 252 L16 252 Z", "Adutores": "M3 188 L8 190 L15 250 L10 250 Z" }], [245, "Costas", { "Costas": "M1 64 L23 67 L34 94 L28 126 L1 138 Z", "Ombro posterior": DELT, "Tríceps": BR, "Lombar": "M1 142 L27 130 L28 155 L1 163 Z", "Glúteos": "M1 167 L29 159 Q36 178 33 194 L4 200 Z", "Posterior da coxa": "M5 204 L33 198 Q34 230 30 254 L12 254 Z", "Gémeos": "M12 264 L31 264 Q32 292 27 320 L14 320 Z" }]];
 const OP = n => n >= 12 ? 1 : n >= 6 ? .6 : n ? .3 : 0;
 function eCorpo() {
-  const m = musculos(segunda(hoje())), modo = ui.modo || (m.some(x => x.feitas) ? "feitas" : "plano"), v = Object.fromEntries(m.map(x => [x.m, x[modo]]));
+  const h = hoje(), sg = segunda(h), pri = D.workouts.reduce((a, w) => w.day < a ? w.day : a, h), nS = Math.round(dif(segunda(pri), sg) / 7);
+  ui.sc = Math.max(-nS, Math.min(0, ui.sc));
+  const ini = ui.vista === "7" ? add(h, -6) : add(sg, ui.sc * 7), fim = add(ini, 6), nT = (a, b) => D.workouts.filter(w => w.day >= a && w.day <= b).length, trs = n => n + (n === 1 ? " treino" : " treinos");
+  const comPlano = D.plan.some(p => p.day >= ini && p.day <= fim), rel = D.daily.filter(d => d.day >= ini && d.day <= fim).reduce((s, d) => s + (d.forca || 0), 0), fg = nT(ini, fim);
+  const m = musculos(ini).filter(x => comPlano || x.feitas || MUS.includes(x.m)), modo = comPlano ? ui.modo || "feitas" : "feitas", mx = Math.max(1, ...m.map(x => x.feitas)), v = Object.fromEntries(m.map(x => [x.m, x[modo]]));
   const fig = `<svg viewBox="0 0 340 388" role="img" aria-label="Corpo, séries ${modo === "feitas" ? "feitas" : "previstas"}: ${m.map(x => esc(x.m) + " " + x[modo]).join(", ")}">${PARTES.map(([x, t, ps]) => `<g transform="translate(${x},6)">${[1, -1].map(f => `<path d="${CORPO}" transform="scale(${f},1)" fill="var(--bg)" stroke="var(--linha)"/>`).join("")}<ellipse cy="21" rx="15" ry="20" fill="var(--bg)" stroke="var(--linha)"/>${Object.entries(ps).map(([n, d]) => `<g data-a="mus" data-m="${n}" style="cursor:pointer">${[1, -1].map(f => `<path d="${d}" transform="scale(${f},1)" fill="var(--f)" fill-opacity="${OP(v[n])}" stroke="${ui.mus === n ? "var(--txt)" : v[n] ? "var(--card)" : "var(--mut)"}" stroke-width="${ui.mus === n ? 2 : v[n] ? 1.5 : .8}"/>`).join("")}</g>`).join("")}<text x="0" y="378" text-anchor="middle">${t}</text></g>`).join("")}</svg>`;
   const ids = [...new Map([...D.workouts].reverse().flatMap(w => w.exercises).map(e => [e.id, e])).values()].filter(e => !ui.mus || e.muscle === ui.mus);
   const car = ids.map(e => { const h = historico(e.id).reverse(); if (!h.length) return ""; const b = h.map(x => melhor(x.e)), u = b[b.length - 1], p = b[0], dk = (u.kg || 0) - (p.kg || 0), dr = u.reps - p.reps, ks = b.map(x => x.kg || x.reps), a = Math.min(...ks), z = Math.max(...ks);
     const lin = b.length > 1 ? `<svg viewBox="0 0 90 30" width="90" height="30" aria-hidden="true"><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${ks.map((k, i) => (3 + i * 84 / (ks.length - 1)) + "," + (z === a ? 15 : 26 - (k - a) / (z - a) * 22)).join(" ")}"/></svg>` : "";
     return `<div class="ln"><div>${esc(e.title)}<div class="mut peq">Melhor série: ${u.kg ? kg(u.kg) + " kg × " + u.reps : u.reps + " reps"}. ${h.length} ${h.length === 1 ? "treino" : "treinos"}${b.length > 1 ? ", " + (dk ? (dk > 0 ? "+" : "−") + kg(Math.abs(dk)) + " kg" : dr ? (dr > 0 ? "+" : "−") + Math.abs(dr) + " reps" : "igual") + " desde o início" : ""}</div></div>${lin}</div>`; }).join("");
-  return topo("Corpo", "Séries desta semana, no músculo principal de cada exercício.") + `<div class="seg"><button data-a="modo" data-v="feitas" aria-pressed="${modo === "feitas"}">Feito</button><button data-a="modo" data-v="plano" aria-pressed="${modo === "plano"}">Plano do PT</button></div>
+  const nav = ui.vista === "7" ? "" : `<div class="nsem"><button class="b ic" data-a="sc" data-v="-1" aria-label="Semana anterior" ${ui.sc <= -nS ? "disabled" : ""}>‹</button><select data-sc aria-label="Escolher semana">${Array.from({ length: nS + 1 }, (_, i) => { const a = add(sg, -7 * i), z = add(a, 6); return `<option value="${-i}" ${-i === ui.sc ? "selected" : ""}>${i ? dm(a) + " a " + dm(z) : "Esta semana"}: ${trs(nT(a, z))}</option>`; }).join("")}</select><button class="b ic" data-a="sc" data-v="1" aria-label="Semana seguinte" ${ui.sc >= 0 ? "disabled" : ""}>›</button></div>`;
+  return topo("Corpo", `Séries de ${dm(ini)} a ${dm(fim)}, no músculo principal de cada exercício.`) + `<div class="seg"><button data-a="vista" data-v="7" aria-pressed="${ui.vista === "7"}">Últimos 7 dias</button><button data-a="vista" data-v="sem" aria-pressed="${ui.vista === "sem"}">Por semana</button></div>${nav}
+  ${rel > fg ? `<p class="mut peq" style="margin:0 0 12px">O relógio registou ${trs(rel)} de musculação nestes dias, mas só ${fg === 1 ? "1 tem" : fg + " têm"} exercícios registados. Só esses contam aqui.</p>` : ""}${comPlano ? `<div class="seg"><button data-a="modo" data-v="feitas" aria-pressed="${modo === "feitas"}">Feito</button><button data-a="modo" data-v="plano" aria-pressed="${modo === "plano"}">Plano do PT</button></div>` : ""}
   <div class="g corpo"><section class="c">${fig}<div class="leg" style="justify-content:center">${[["0", 0], ["1 a 5", 1], ["6 a 11", 6], ["12 ou mais", 12]].map(([t, n]) => `<span><i style="${n ? `background:var(--f);opacity:${OP(n)}` : "border-color:var(--mut)"}"></i>${t}</span>`).join("")}</div></section>
-  <section class="c"><h2>Feitas e previstas</h2>${m.map(x => `<button class="mus" data-a="mus" data-m="${esc(x.m)}" aria-pressed="${ui.mus === x.m}"><span>${esc(x.m)}</span><span class="tr"><i style="width:${x.plano ? Math.min(100, 100 * x.feitas / x.plano) : x.feitas ? 100 : 0}%"></i></span><span>${x.feitas} / ${x.plano}</span></button>`).join("")}</section></div>
+  <section class="c"><h2>${comPlano ? "Feitas e previstas" : "Séries feitas"}</h2>${m.map(x => `<button class="mus" data-a="mus" data-m="${esc(x.m)}" aria-pressed="${ui.mus === x.m}"><span>${esc(x.m)}</span><span class="tr"><i style="width:${comPlano ? x.plano ? Math.min(100, 100 * x.feitas / x.plano) : x.feitas ? 100 : 0 : 100 * x.feitas / mx}%"></i></span><span>${x.feitas}${comPlano ? " / " + x.plano : ""}</span></button>`).join("")}</section></div>
   <section class="c" style="margin-top:12px"><h2>Cargas: ${esc(ui.mus || "todos os músculos")}</h2>${car || '<p class="mut">As cargas aparecem quando registares treinos.</p>'}</section>${rodape()}`;
 }
 
@@ -329,6 +335,8 @@ document.addEventListener("click", async ev => {
   else if (a === "cfg") jCfg();
   else if (a === "trocaentrada") { ativar = !ativar; desenha(); }
   else if (a === "sem") { ui.sem = ui.sem ? 0 : -1; desenha(); }
+  else if (a === "vista") { ui.vista = v; ui.sc = 0; ui.modo = null; desenha(); }
+  else if (a === "sc") { ui.sc += +v; ui.modo = null; desenha(); }
   else if (a === "modo") { ui.modo = v; desenha(); }
   else if (a === "per") { ui.per = v; desenha(); }
   else if (a === "mus") { ui.mus = ui.mus === m ? null : m; desenha(); }
@@ -354,6 +362,7 @@ document.addEventListener("submit", async ev => {
   catch (e) { er.textContent = e.status ? e.message : "Sem ligação à internet."; b.disabled = false; }
 });
 addEventListener("online", sinc);
+document.addEventListener("change", e => { if (e.target.matches("[data-sc]")) { ui.sc = +e.target.value; ui.modo = null; desenha(); } });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { sinc(); if (ui.ecra === "ativo" && ativo && !ativo.ended_at) acordado(true); } });
 if (ativo && !ativo.ended_at) ui.ecra = "ativo";
 desenha(); sinc();
